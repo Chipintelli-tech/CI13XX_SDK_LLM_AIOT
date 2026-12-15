@@ -153,10 +153,10 @@ int vpr_clear()
     vpr_tmp_delete_all();
     return 0;
 }
-#if CLOUD_UART_PROTOCOL_EN
-#include "chipintelli_cloud_protocol.h"
-extern VGRCloudCmdProtocolTypedef gVGRCloudCmdProtocol[VGR_STATE_MAX];
-int vpr_run_one_recognition()     //云端协议执行
+#if(UART_PROTOCOL_VER == 3)
+#include "voice_module_uart_protocol_g3.h"
+extern VGRCmdProtocolTypedef gVGRCmdProtocol[VGR_STATE_MAX];
+int vpr_run_one_recognition()
 {
     static float vp_buffer_identify[192];
     static float cos_distance[VP_SLIDE_TIME_PER_CMPT][MAX_VP_TEMPLATE_NUM];
@@ -185,28 +185,20 @@ int vpr_run_one_recognition()     //云端协议执行
             if(vp_buffer_identify[0] > 0.5)
             {
                 mprintf("识别到女声：%d\n", (int)(vp_buffer_identify[0]*100));
-                #if CLOUD_CFG_PLAY_EN
                 #if WMAN_PLAY_EN
-                if(gVGRCloudCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.play_type == 0)  //主动播报
-                    prompt_play_by_cmd_id(gVGRCloudCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+                if(gVGRCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.play_type == 1)  //主动播报
+                    prompt_play_by_cmd_id(gVGRCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
                 #endif
-                #endif
-                #if CLOUD_CFG_UART_SEND_EN
-                    cloud_uart_send_buf(gVGRCloudCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.protocol_buf, gVGRCloudCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.protocol_len);
-                #endif
+                udf_send_notify(gVGRCmdProtocol[VGR_ASR_WMAN].cloudCmdProtocol.protocol);
             }
             else
             {
                 mprintf("识别到男声：%d\n", (int)(vp_buffer_identify[1]*100));
-                #if CLOUD_CFG_PLAY_EN
                 #if WMAN_PLAY_EN
-                if(gVGRCloudCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.play_type == 0)  //主动播报
-                    prompt_play_by_cmd_id(gVGRCloudCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+                if(gVGRCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.play_type == 1)  //主动播报
+                    prompt_play_by_cmd_id(gVGRCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
                 #endif
-                #endif
-                #if CLOUD_CFG_UART_SEND_EN
-                    cloud_uart_send_buf(gVGRCloudCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.protocol_buf, gVGRCloudCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.protocol_len);
-                #endif
+                udf_send_notify(gVGRCmdProtocol[VGR_ASR_MAN].cloudCmdProtocol.protocol);
             }
         }
     }

@@ -37,6 +37,7 @@ source-file: components/flash_control/flash_control_src/ci_flash_data_info.c
 source-file: components/flash_control/flash_control_src/flash_control_inner_port.c
 source-file: components/ota/ota_aes.c
 source-file: components/ota/ota_partition_verify.c
+source-file: components/asr/nn_and_flash/flash_manage_outside_port.c
 
 //source-file: components/player/sonic/sonic.c
 
@@ -81,13 +82,13 @@ source-file: components/asr/asr_process_callback.c
 source-file: components/codec_manager/codec_manager.c
 source-file: components/codec_manager/codec_manage_inner_port.c
 
-source-file: components/protocol/chipintelli_cloud_protocol.c
 source-file: components/ci_common/ci_alg_common_api.c
 
 source-file: components/alg/vp_host/vp_nn_cmpt_port_host.c
 source-file: components/VPR/voice_print_recognition.c
 source-file: components/VPR/voice_print_wman_recognition.c
 source-file: components/msg_com/voice_module_uart_protocol_g1.c
+source-file: components/msg_com/voice_module_uart_protocol_g3.c
 source-file: components/msg_com/i2c_protocol_module.c
 source-file: components/msg_com/voice_module_uart_protocol.c
 
@@ -156,7 +157,6 @@ library-file: $(LIBS_PATH)/libspeex.a
 
 
 source-file: projects/offline_asr_llm_aiot_hpout_sample/app/app_audio_handle/cias_audio_data_handle.c
-source-file: projects/offline_asr_llm_aiot_hpout_sample/app/app_audio_handle/cias_circle_queue.c
 source-file: projects/offline_asr_llm_aiot_hpout_sample/app/app_audio_handle/cias_network_msg_protocol.c
 source-file: projects/offline_asr_llm_aiot_hpout_sample/app/app_audio_handle/cias_network_msg_send_task.c
 source-file: projects/offline_asr_llm_aiot_hpout_sample/app/app_audio_handle/cias_uart_protocol.c

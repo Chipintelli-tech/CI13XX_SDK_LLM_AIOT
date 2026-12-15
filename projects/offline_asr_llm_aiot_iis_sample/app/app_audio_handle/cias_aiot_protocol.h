@@ -28,8 +28,6 @@ typedef struct
     StreamBufferHandle_t pcm_debug_stream_buffer;       //pcm采音数据队列
 
     SemaphoreHandle_t  pcm_play_data_stream_semaphore;
-    QueueHandle_t opus_play_queue;         //opus播放数据队列
-
    // QueueHandle_t pcm_compress_queue;      //pcm压缩数据队列
     QueueHandle_t pcm_upload_queue;        //pcm压缩后上传数据队列
     uint8_t  cur_local_asr_result;         //当前本地ASR识别结果
@@ -58,6 +56,9 @@ typedef struct
     bool key_is_busy_flag;                            //按键处理中
     //iis录音开关
     bool is_always_iis_flag;                        //强制iis持续录音
+    #if (PLAYER_CONTROL_PA)
+    bool pa_start_flag;
+    #endif
 }CiasAiotRunParamTypedef;
 
 //功能参数定义

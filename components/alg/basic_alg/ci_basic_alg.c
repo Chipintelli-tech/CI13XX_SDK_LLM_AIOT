@@ -431,76 +431,97 @@ static bool aec_start_alc_process(void)
 {
     if(ciss_get(CI_SS_AEC_TOP_CLIP))
     {
-        /*削顶后重新设置mic增益*/
+        /*削顶后重新设置mic/ref增益*/
         int alc_off_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_l;
-        // mprintf("aec top clip mic gain =%d\r\n",alc_off_codec_adc_gain_mic);
+        // mprintf("aec top clip mic gain =%d\r\n",alc_off_codec_adc_gain_l);
         cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT, alc_off_codec_adc_gain_l);
-        #if (OFFLINE_DUAL_MIC_ALG_SUPPORT)
         int alc_off_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_r;
         cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, alc_off_codec_adc_gain_r);
-        #endif
     }
-    if(ciss_get(CI_SS_DMIC_AND_INNER_REF))
+    if(CI_SS_DMIC_AEC_DIS == ciss_get(CI_SS_DMIC_AND_INNER_REF))
     {
-        return false;
-    }
-    if(CI_SS_AEC_ALC_CLOSED == ciss_get(CI_SS_AEC_ALC_STATE))
-    {
-        return false;
-    }
-    if(CI_SS_AEC_ALC_IDLE == ciss_get(CI_SS_AEC_ALC_STATE))
-    {
-        uint16_t cnt = 1000;
-        ciss_set(CI_SS_AEC_ALC_STATE,CI_SS_AEC_ALC_SETTING);
-        cm_get_codec_alc_state_npu(HOST_MIC_RECORD_CODEC_ID);
-        while(CI_SS_AEC_ALC_SETTING == ciss_get(CI_SS_AEC_ALC_STATE) && cnt--);
-        if(cnt == 0)
+        if(CI_SS_AEC_ALC_CLOSED == ciss_get(CI_SS_AEC_ALC_STATE))
         {
-            mprintf("ALC err\r\n");
             return false;
         }
+        if(CI_SS_AEC_ALC_IDLE == ciss_get(CI_SS_AEC_ALC_STATE))
+        {
+            uint16_t cnt = 1000;
+            ciss_set(CI_SS_AEC_ALC_STATE,CI_SS_AEC_ALC_SETTING);
+            cm_get_codec_alc_state_npu(HOST_MIC_RECORD_CODEC_ID);
+            while(CI_SS_AEC_ALC_SETTING == ciss_get(CI_SS_AEC_ALC_STATE) && cnt--);
+            if(cnt == 0)
+            {
+                mprintf("ALC err\r\n");
+                return false;
+            }
+        }
+        /*进入AEC时开启了ALC，则关闭ALC*/
+        if(CI_SS_AEC_ALC_OPENED_TO_CLOSE == ciss_get(CI_SS_AEC_ALC_STATE))
+        {
+            ciss_set(CI_SS_AEC_ALC_STATE,CI_SS_AEC_ALC_CLOSED_TO_OPEN);
+            aec_control_alc_disable_port();
+            return true;
+        }
+        else if(CI_SS_AEC_ALC_CLOSED == ciss_get(CI_SS_AEC_ALC_STATE))
+        {
+            /*未开启ALC，在这里设置AEC期间的增益*/
+            int alc_off_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_l;
+            int alc_off_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_r;
+            // mprintf("\r\nalc_off_codec_adc_gain_l = %d\r\n",alc_off_codec_adc_gain_l);
+            // mprintf("\r\nalc_off_codec_adc_gain_r = %d\r\n",alc_off_codec_adc_gain_r);
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT, alc_off_codec_adc_gain_l);
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, alc_off_codec_adc_gain_r);
+        }
     }
-    /*进入AEC时开启了ALC，则关闭ALC*/
-    if(CI_SS_AEC_ALC_OPENED_TO_CLOSE == ciss_get(CI_SS_AEC_ALC_STATE))
+    else
     {
-        ciss_set(CI_SS_AEC_ALC_STATE,CI_SS_AEC_ALC_CLOSED_TO_OPEN);
-        aec_control_alc_disable_port();
-        return true;
+        if(CI_SS_DMIC_AEC_IDLE == ciss_get(CI_SS_DMIC_AND_INNER_REF))
+        {
+            // mprintf("cm_set_dmic_gain!!\r\n");
+            int alc_off_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_l;
+            int alc_off_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_r;
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT, alc_off_codec_adc_gain_l);
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, alc_off_codec_adc_gain_r);
+            // cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, alc_off_codec_adc_gain_r);
+            ciss_set(CI_SS_DMIC_AND_INNER_REF,CI_SS_DMIC_AEC_GIAN_SET);
+        }
     }
-    else if(CI_SS_AEC_ALC_CLOSED == ciss_get(CI_SS_AEC_ALC_STATE))
-    {
-        /*未开启ALC，在这里设置AEC期间的增益*/
-        int alc_off_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_l;
-        int alc_off_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->alc_off_codec_adc_gain_r;
-        // mprintf("\r\nalc_off_codec_adc_gain_l = %d\r\n",alc_off_codec_adc_gain_l);
-        // mprintf("\r\nalc_off_codec_adc_gain_r = %d\r\n",alc_off_codec_adc_gain_r);
-        cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT, alc_off_codec_adc_gain_l);
-        cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, alc_off_codec_adc_gain_r);
-    }
+    
 
     return false;
 }
 static bool aec_end_alc_process(void)
 {
-    if(ciss_get(CI_SS_DMIC_AND_INNER_REF))
+    if(CI_SS_DMIC_AEC_DIS == ciss_get(CI_SS_DMIC_AND_INNER_REF))
     {
-        return false;
+        /*进入AEC时开启了ALC，则重新开启*/
+        if(CI_SS_AEC_ALC_CLOSED_TO_OPEN == ciss_get(CI_SS_AEC_ALC_STATE))
+        {
+            aec_control_alc_enable_port();
+            return true;
+        }
+        if(CI_SS_AEC_ALC_CLOSED == ciss_get(CI_SS_AEC_ALC_STATE))
+        {
+            /*未开启ALC，在这里设置非AEC期间的增益*/
+            int pre_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->pre_codec_adc_gain_l;
+            int pre_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->pre_codec_adc_gain_r;
+            // mprintf("\r\npre_codec_adc_gain_l = %d\r\n",pre_codec_adc_gain_l);
+            // mprintf("\r\npre_codec_adc_gain_r = %d\r\n",pre_codec_adc_gain_r);
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT, pre_codec_adc_gain_l);
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, pre_codec_adc_gain_r);
+        }
     }
-    /*进入AEC时开启了ALC，则重新开启*/
-    if(CI_SS_AEC_ALC_CLOSED_TO_OPEN == ciss_get(CI_SS_AEC_ALC_STATE))
+    else
     {
-        aec_control_alc_enable_port();
-        return true;
-    }
-    if(CI_SS_AEC_ALC_CLOSED == ciss_get(CI_SS_AEC_ALC_STATE))
-    {
-        /*未开启ALC，在这里设置非AEC期间的增益*/
-        int pre_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->pre_codec_adc_gain_l;
-        int pre_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->pre_codec_adc_gain_r;
-        // mprintf("\r\npre_codec_adc_gain_l = %d\r\n",pre_codec_adc_gain_l);
-        // mprintf("\r\npre_codec_adc_gain_r = %d\r\n",pre_codec_adc_gain_r);
-        cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT, pre_codec_adc_gain_l);
-        cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, pre_codec_adc_gain_r);
+        if(CI_SS_DMIC_AEC_GIAN_SET == ciss_get(CI_SS_DMIC_AND_INNER_REF))
+        {
+            int pre_codec_adc_gain_l = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->pre_codec_adc_gain_l;
+            int pre_codec_adc_gain_r = ((aec_config_t*)(g_ci_ssp_config.aec.module_config))->pre_codec_adc_gain_r;
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_LEFT,pre_codec_adc_gain_l);
+            cm_set_codec_adc_gain(HOST_MIC_RECORD_CODEC_ID, CM_CHA_RIGHT, pre_codec_adc_gain_r);
+            ciss_set(CI_SS_DMIC_AND_INNER_REF,CI_SS_DMIC_AEC_IDLE);
+        }
     }
     return false;
 }
@@ -590,10 +611,10 @@ bool ci_aec_application_enable(void *wrapfft_audio_t)
         }
         else
         {
-            //幅值模式存在mic收音时回声在两种增益下，所以要等待增益稳定后再进行AEC
+            //幅值模式存在mic收音时回声在两种增益下，所以要等待增益稳定后再进行AEC(增益固定时可不用mute)
             if(aec_ampl_mute_cnt++ <= 6)
             {
-                g_aec_ampl_mute_flag = true;
+                g_aec_ampl_mute_flag = false;
             }
             else
             {

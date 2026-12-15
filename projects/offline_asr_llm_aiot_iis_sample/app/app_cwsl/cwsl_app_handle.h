@@ -18,6 +18,7 @@ typedef struct
     uint8_t continus_flag;          // 是否连续学习，用于简化连续学习命令词时的提示音,0:非连续学习; 1:连续学习
 } cwsl_app_t;
 
+///insert-cwsl-remind-play-start
 typedef enum
 {
     CWSL_REGISTRATION_WAKE          = 200,      ///< 命令词：学习唤醒词
@@ -43,7 +44,7 @@ typedef enum
     CWSL_REG_FAILED                 = 218,      ///< 播报：学习失败
     CWSL_REG_FAILED_DEFAULT_CMD_CONFLICT = 221, ///< 播报：与默认指令冲突，请换种说法
 }cicwsl_func_index;
-
+///insert-cwsl-remind-play-end
 
 ////cwsl process ASR message///////////////////////////////////////////////
 /**

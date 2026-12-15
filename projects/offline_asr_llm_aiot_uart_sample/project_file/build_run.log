@@ -1,0 +1,1007 @@
+﻿make.exe : ../../../utils/common_tail.mk:10: warning: overriding recipe for target 'build/source_file.mk'
+所在位置 行:15 字符: 1955
++ ...  $env:PATH; & "d:\jhy\zt\离在线sdk公版\CI130X\CI130X_SDK_LLM_AIOT_git_1\to ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (../../../utils/...source_file.mk':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+../../../utils/common_tail_mcu.mk:10: warning: ignoring old recipe for target 'build/source_file.mk'
+../../../utils/common_tail.mk:15: warning: overriding recipe for target 'clean'
+../../../utils/common_tail_mcu.mk:14: warning: ignoring old recipe for target 'clean'
+check alg config: user_alg_config.mk vs config.a
+config identical to snapshot (18 items), no need to rebuild BNPU project
+alg config identical to snapshot: bnpu lib is up to date, skip rebuild
+riscv-nuclei-elf-gcc -DPROJECT_NAME=\"offline_asr_llm_aiot_uart_sample\" -DCINN_MAX_CHA_NUM=1   -DNO_ASR_FLOW=0 -DUSE_AEC_MODULE=1 -DMULT_INTENT=1 -DHOST_CODEC_CHA_NUM=2 -DUSE_NN_DENOISE=1 -DMULT_INTENT=1 -DUSE_NN_VAD=1 -DSIMPLE_AUDIO_PLAYER_ENABLE=1 -DUSE_PWK=0 -DUSE_ALC_AUTO_SWITCH_MODULE=0 -DMULT_INTENT=1 -I../../../components/cias_opus/celt -I../../../components/cias_opus/src -I../../../components/cias_opus/silk -I../../../components/cias_opus/silk/fixed -I../../../components/cias_opus/silk/float -I../../../components/cias_opus/include -DOPUS_BUILD -DVAR_ARRAYS -DDISABLE_FLOAT_API -DFIXED_POINT -DHAVE_CONFIG_H -DSMALL_FOOTPRINT -I../../../components/cias_speex/include/speex -I../../../components/cias_speex/include/ogg -I../../../components/cias_speex/include -I../../../components/cias_speex/libspeex -I../../../components/cias_speex/port	    -DAUDIO_COMPRESS_SPEEX_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1 -DNET_AUDIO_PLAY_BY_MP3=1 -DAUDIO_DATA_PLAY_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_HPOUT=0 -DUSE_AUDIO_UPLOAD_BY_IIS=0 -march=rv32imafc -mabi=ilp32f -mcmodel=medlow -msmall-data-limit=8 -msave-restore -mfdiv -Os -fmessage-length=0 -flto -fsigned-char -ffunction-sections -fdata-sections -fno-common -fno-delete-null-pointer-checks -fno-unroll-loops  -g -std=gnu11 -MMD -MP -DCI_CONFIG_FILE=\"user_config.h\" -DCORE_ID=0 -fshort-enums -DASR_CODE_VERSION=2 -I../../../components/cias_opus/src/ -I../../../components/cias_opus/silk/ -I../../../components/cias_opus/silk/fixed/ -I../../../components/cias_opus/celt/ -I../../../components/cias_opus/include -I../../../components//cias_g722/ -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_common -I../../../components/cias_lib/ -I../../../driver/ci130x_chip_driver/inc -I../../../driver/boards -I../../../driver/third_device_driver/outside_codec -I../../../system -I../../../components/log -I../../../components/assist -I../../../components/assist/cli -I../../../components/assist/cli/port -I../../../components/freertos/include -I../../../components/freertos/portable/GCC/N307 -I../../../components -I../../../components/alg/vp_host -I../../../components/VPR -I../../../components/alg/nn_denoise -I../../../components/alg/tra_denoise -I../../../components/asr -I../../../components/asr/asr_top -I../../../components/asr/asr_top/asr_top_inc -I../../../components/asr/decoder_v2/decoder_inc -I../../../components/asr/vad_fe -I../../../components/asr/vad_fe/vad_fe_inc -I../../../components/asr/dnn -I../../../components/asr/dnn/dnn_inc -I../../../components/asr/npu/npu_inc -I../../../components/asr/nn_and_flash -I../../../components/asr/nn_and_flash/nn_and_flash_inc -I../../../components/fft -I../../../components/nlp -I../../../components/protocol -I../../../components/ci_tools -I../../../components/msg_com -I../../../components/led -I../../../components/simple_audio_player -I../../../components/player/audio_play -I../../../components/player/mp3lib/mp3pub -I../../../components/player/aaclib/aacpub -I../../../components/player/flacdec -I../../../components/player/m4a -I../../../components/player/adpcm -I../../../components/status_share -I../../../components/flash_control/flash_control_inc -I../../../components/flash_encrypt -I../../../components/codec_manager -I../../../components/ci_nvdm -I../../../components/cmd_info -I../../../components/sys_monitor -I../../../components/ota -I../../../components/audio_pre_rslt_iis_out -I../../../components/audio_in_manage -I../../../components/assist/SEGGER -I../../../components/assist/SEGGER/config -I../../../components/nuclear_com -I../../../components/audio_pre_rslt_iis_out -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_cwsl -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_sed -I../../../utils -I../../../components/tvad -I../../../components/alg -I../../../components/alg/denoise -I../../../components/alg/beamforming -I../../../components/alg/dereverb -I../../../components/alg/alc_auto_switch -I../../../components/alg/basic_alg -I../../../components/alg/aec -I../../../components/alg/doa/nn_doa -I../../../components/alg/doa/gcc_doa -I../../../components/alg/sound_event_detection -I../../../components/alg/agc -I../../../components/aes/ -I../../../components/ota -I../../../components/ci_common -I../../../components/ci_cwsl_v2 -I../../../components/alg/pwk/ -I../../../components/ir_remote_driver -I../../../components/factory_test/ -c -o "build/objs/bwexpander_32.o" "../../../components/cias_opus/silk/bwexpander_32.c"
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:92: warning: "REF_DIFF_SINGLE" redefined
+   92 | #define REF_DIFF_SINGLE                 1      //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mic aec 使用 单端 
+mic)
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:811: note: this is the location of the previous definition
+  811 | #define REF_DIFF_SINGLE                     0              //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mi
+c aec 使用 单端 mic)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:138: warning: "PGA_GAIN_L" redefined
+  138 | #define PGA_GAIN_L                          20.0f         //正常工作下的左通道增益值,以及双麦算法时的左通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:823: note: this is the location of the previous definition
+  823 | #define PGA_GAIN_L                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:140: warning: "PGA_GAIN_R" redefined
+  140 | #define PGA_GAIN_R                          4.0f          //正常工作下的右通道增益值,以及双麦算法时的右通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:827: note: this is the location of the previous definition
+  827 | #define PGA_GAIN_R                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:169: warning: "DIG_GAIN_R" redefined
+  169 | #define DIG_GAIN_R                          6.0f
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:847: note: this is the location of the previous definition
+  847 | #define DIG_GAIN_R                          1.0f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:231: warning: "AEC_TOP_CLIP_DETECT_ENABLE
+" redefined
+  231 | #define AEC_TOP_CLIP_DETECT_ENABLE        1                                  //1-开启AEC削顶检查 0-关闭AEC削顶检查
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:932: note: this is the location of the previous definition
+  932 | #define AEC_TOP_CLIP_DETECT_ENABLE                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:232: warning: "AEC_TOP_CLIP_REDUCE_GAIN" 
+redefined
+  232 | #define AEC_TOP_CLIP_REDUCE_GAIN          2                                  //开启AEC_TOP_CLIP_DETECT_ENABLE的情况下
+，AEC处理期间，出现mic削顶后，减小的mic增益，保护AEC计算\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:928: note: this is the location of the previous definition
+  928 | #define AEC_TOP_CLIP_REDUCE_GAIN                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:310: warning: "DEFAULT_STOP_SILCNT" redef
+ined
+  310 | #define DEFAULT_STOP_SILCNT                 (1)                 // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-20
+0] 建议范围 [1-10] \
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:207: note: this is the location of the previous definition
+  207 | #define DEFAULT_STOP_SILCNT     (2)  // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-200] 建议范围 [1-10]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:315: warning: "MAX_STOP_VAD_FRM" redefine
+d
+  315 | #define MAX_STOP_VAD_FRM                    (30 )                //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加
+长;过短导致出现截断，\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:185: note: this is the location of the previous definition
+  185 | #define MAX_STOP_VAD_FRM        (30)  //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加长;过短导致出现截断，长词识别为短词 ,建议：英文/小
+语种 该值至少35,理论范围 [1-60],建议范围[20-50]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:417: warning: "SAP_SOURCE_DATA_BUF_SIZE" 
+redefined
+  417 | #define SAP_SOURCE_DATA_BUF_SIZE                          1024           //比特率大于128kbps，建议使用2048
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:617: note: this is the location of the previous definition
+  617 | #define SAP_SOURCE_DATA_BUF_SIZE            160 //MP3解码buf大小
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:447: warning: "AUDIO_PLAY_USE_OUTSIDE" re
+defined
+  447 | #define AUDIO_PLAY_USE_OUTSIDE                          (1)              //启用自定义外部数据源播放
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:493: note: this is the location of the previous definition
+  493 | #define AUDIO_PLAY_USE_OUTSIDE              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:505: warning: "UART_PROTOCOL_NUMBER" rede
+fined
+  505 | #define UART_PROTOCOL_NUMBER           (HAL_UART2_BASE)    //语音模块协议使用的串口，请勿与log共用同一个串口。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:547: note: this is the location of the previous definition
+  547 | #define UART_PROTOCOL_NUMBER           (HAL_UART1_BASE)// HAL_UART0_BASE ~ HAL_UART2_BASE
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:506: warning: "UART_PROTOCOL_BAUDRATE" re
+defined
+  506 | #define UART_PROTOCOL_BAUDRATE         (UART_BaudRate921600) //语音模块协议使用的串口波特率。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:551: note: this is the location of the previous definition
+  551 | #define UART_PROTOCOL_BAUDRATE            (UART_BaudRate9600)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:554: warning: "AUDIO_PLAYER_ENABLE" redef
+ined
+  554 | #define AUDIO_PLAYER_ENABLE             1   //是否启用音频播放器。0:不启用,1:启用。不使用播放功能时，启用本地mp3播放器多占用内存：默认播放器52K、精简播放器36K
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:614: note: this is the location of the previous definition
+  614 | #define AUDIO_PLAYER_ENABLE                 0 //是否启用音频播放器   =1是 =0否
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:583: warning: "EXIT_WAKEUP_TIME" redefine
+d
+  583 | #define EXIT_WAKEUP_TIME                30*1000   //退出唤醒超时时间,单位毫秒。超过此配置指定的时间长度内没有识别到任何命令词，就会切换到只监听唤词状态。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:76: note: this is the location of the previous definition
+   76 | #define EXIT_WAKEUP_TIME                15000   //default exit wakeup time,unit ms
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:588: warning: "DEFAULT_MODEL_GROUP_ID" re
+defined
+  588 | #define DEFAULT_MODEL_GROUP_ID                1       //模型ID,用于指定上电启动时，默认进入的语言模型。通常0为命令词模型,1为唤醒词模型
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:143: note: this is the location of the previous definition
+  143 | #define DEFAULT_MODEL_GROUP_ID              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+<command-line>: note: this is the location of the previous definition
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:621: warning: "IF_JUST_CLOSE_HPOUT_WHILE_
+NO_PLAY" redefined
+  621 |     #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY   1
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../system/sdk_default_config.h:780: note: this is the location of the previous definition
+  780 | #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY          0//没有播报的时候只关HP：0：没有播报的时候关DAC（省电，但是蓝牙播报的时候会干扰ADC）
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/bwexpander_32.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:622: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  622 |     #define HOST_CODEC_CHA_NUM  2
+      | 
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: note: this is the location of the pr
+evious definition
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+riscv-nuclei-elf-gcc -DPROJECT_NAME=\"offline_asr_llm_aiot_uart_sample\" -DCINN_MAX_CHA_NUM=1   -DNO_ASR_FLOW=0 -DUSE_AEC_MODULE=1 -DMULT_INTENT=1 -DHOST_CODEC_CHA_NUM=2 -DUSE_NN_DENOISE=1 -DMULT_INTENT=1 -DUSE_NN_VAD=1 -DSIMPLE_AUDIO_PLAYER_ENABLE=1 -DUSE_PWK=0 -DUSE_ALC_AUTO_SWITCH_MODULE=0 -DMULT_INTENT=1 -I../../../components/cias_opus/celt -I../../../components/cias_opus/src -I../../../components/cias_opus/silk -I../../../components/cias_opus/silk/fixed -I../../../components/cias_opus/silk/float -I../../../components/cias_opus/include -DOPUS_BUILD -DVAR_ARRAYS -DDISABLE_FLOAT_API -DFIXED_POINT -DHAVE_CONFIG_H -DSMALL_FOOTPRINT -I../../../components/cias_speex/include/speex -I../../../components/cias_speex/include/ogg -I../../../components/cias_speex/include -I../../../components/cias_speex/libspeex -I../../../components/cias_speex/port	    -DAUDIO_COMPRESS_SPEEX_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1 -DNET_AUDIO_PLAY_BY_MP3=1 -DAUDIO_DATA_PLAY_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_HPOUT=0 -DUSE_AUDIO_UPLOAD_BY_IIS=0 -march=rv32imafc -mabi=ilp32f -mcmodel=medlow -msmall-data-limit=8 -msave-restore -mfdiv -Os -fmessage-length=0 -flto -fsigned-char -ffunction-sections -fdata-sections -fno-common -fno-delete-null-pointer-checks -fno-unroll-loops  -g -std=gnu11 -MMD -MP -DCI_CONFIG_FILE=\"user_config.h\" -DCORE_ID=0 -fshort-enums -DASR_CODE_VERSION=2 -I../../../components/cias_opus/src/ -I../../../components/cias_opus/silk/ -I../../../components/cias_opus/silk/fixed/ -I../../../components/cias_opus/celt/ -I../../../components/cias_opus/include -I../../../components//cias_g722/ -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_common -I../../../components/cias_lib/ -I../../../driver/ci130x_chip_driver/inc -I../../../driver/boards -I../../../driver/third_device_driver/outside_codec -I../../../system -I../../../components/log -I../../../components/assist -I../../../components/assist/cli -I../../../components/assist/cli/port -I../../../components/freertos/include -I../../../components/freertos/portable/GCC/N307 -I../../../components -I../../../components/alg/vp_host -I../../../components/VPR -I../../../components/alg/nn_denoise -I../../../components/alg/tra_denoise -I../../../components/asr -I../../../components/asr/asr_top -I../../../components/asr/asr_top/asr_top_inc -I../../../components/asr/decoder_v2/decoder_inc -I../../../components/asr/vad_fe -I../../../components/asr/vad_fe/vad_fe_inc -I../../../components/asr/dnn -I../../../components/asr/dnn/dnn_inc -I../../../components/asr/npu/npu_inc -I../../../components/asr/nn_and_flash -I../../../components/asr/nn_and_flash/nn_and_flash_inc -I../../../components/fft -I../../../components/nlp -I../../../components/protocol -I../../../components/ci_tools -I../../../components/msg_com -I../../../components/led -I../../../components/simple_audio_player -I../../../components/player/audio_play -I../../../components/player/mp3lib/mp3pub -I../../../components/player/aaclib/aacpub -I../../../components/player/flacdec -I../../../components/player/m4a -I../../../components/player/adpcm -I../../../components/status_share -I../../../components/flash_control/flash_control_inc -I../../../components/flash_encrypt -I../../../components/codec_manager -I../../../components/ci_nvdm -I../../../components/cmd_info -I../../../components/sys_monitor -I../../../components/ota -I../../../components/audio_pre_rslt_iis_out -I../../../components/audio_in_manage -I../../../components/assist/SEGGER -I../../../components/assist/SEGGER/config -I../../../components/nuclear_com -I../../../components/audio_pre_rslt_iis_out -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_cwsl -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_sed -I../../../utils -I../../../components/tvad -I../../../components/alg -I../../../components/alg/denoise -I../../../components/alg/beamforming -I../../../components/alg/dereverb -I../../../components/alg/alc_auto_switch -I../../../components/alg/basic_alg -I../../../components/alg/aec -I../../../components/alg/doa/nn_doa -I../../../components/alg/doa/gcc_doa -I../../../components/alg/sound_event_detection -I../../../components/alg/agc -I../../../components/aes/ -I../../../components/ota -I../../../components/ci_common -I../../../components/ci_cwsl_v2 -I../../../components/alg/pwk/ -I../../../components/ir_remote_driver -I../../../components/factory_test/ -c -o "build/objs/interpolate.o" "../../../components/cias_opus/silk/interpolate.c"
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:92: warning: "REF_DIFF_SINGLE" redefined
+   92 | #define REF_DIFF_SINGLE                 1      //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mic aec 使用 单端 
+mic)
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:811: note: this is the location of the previous definition
+  811 | #define REF_DIFF_SINGLE                     0              //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mi
+c aec 使用 单端 mic)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:138: warning: "PGA_GAIN_L" redefined
+  138 | #define PGA_GAIN_L                          20.0f         //正常工作下的左通道增益值,以及双麦算法时的左通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:823: note: this is the location of the previous definition
+  823 | #define PGA_GAIN_L                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:140: warning: "PGA_GAIN_R" redefined
+  140 | #define PGA_GAIN_R                          4.0f          //正常工作下的右通道增益值,以及双麦算法时的右通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:827: note: this is the location of the previous definition
+  827 | #define PGA_GAIN_R                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:169: warning: "DIG_GAIN_R" redefined
+  169 | #define DIG_GAIN_R                          6.0f
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:847: note: this is the location of the previous definition
+  847 | #define DIG_GAIN_R                          1.0f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:231: warning: "AEC_TOP_CLIP_DETECT_ENABLE
+" redefined
+  231 | #define AEC_TOP_CLIP_DETECT_ENABLE        1                                  //1-开启AEC削顶检查 0-关闭AEC削顶检查
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:932: note: this is the location of the previous definition
+  932 | #define AEC_TOP_CLIP_DETECT_ENABLE                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:232: warning: "AEC_TOP_CLIP_REDUCE_GAIN" 
+redefined
+  232 | #define AEC_TOP_CLIP_REDUCE_GAIN          2                                  //开启AEC_TOP_CLIP_DETECT_ENABLE的情况下
+，AEC处理期间，出现mic削顶后，减小的mic增益，保护AEC计算\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:928: note: this is the location of the previous definition
+  928 | #define AEC_TOP_CLIP_REDUCE_GAIN                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:310: warning: "DEFAULT_STOP_SILCNT" redef
+ined
+  310 | #define DEFAULT_STOP_SILCNT                 (1)                 // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-20
+0] 建议范围 [1-10] \
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:207: note: this is the location of the previous definition
+  207 | #define DEFAULT_STOP_SILCNT     (2)  // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-200] 建议范围 [1-10]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:315: warning: "MAX_STOP_VAD_FRM" redefine
+d
+  315 | #define MAX_STOP_VAD_FRM                    (30 )                //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加
+长;过短导致出现截断，\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:185: note: this is the location of the previous definition
+  185 | #define MAX_STOP_VAD_FRM        (30)  //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加长;过短导致出现截断，长词识别为短词 ,建议：英文/小
+语种 该值至少35,理论范围 [1-60],建议范围[20-50]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:417: warning: "SAP_SOURCE_DATA_BUF_SIZE" 
+redefined
+  417 | #define SAP_SOURCE_DATA_BUF_SIZE                          1024           //比特率大于128kbps，建议使用2048
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:617: note: this is the location of the previous definition
+  617 | #define SAP_SOURCE_DATA_BUF_SIZE            160 //MP3解码buf大小
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:447: warning: "AUDIO_PLAY_USE_OUTSIDE" re
+defined
+  447 | #define AUDIO_PLAY_USE_OUTSIDE                          (1)              //启用自定义外部数据源播放
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:493: note: this is the location of the previous definition
+  493 | #define AUDIO_PLAY_USE_OUTSIDE              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:505: warning: "UART_PROTOCOL_NUMBER" rede
+fined
+  505 | #define UART_PROTOCOL_NUMBER           (HAL_UART2_BASE)    //语音模块协议使用的串口，请勿与log共用同一个串口。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:547: note: this is the location of the previous definition
+  547 | #define UART_PROTOCOL_NUMBER           (HAL_UART1_BASE)// HAL_UART0_BASE ~ HAL_UART2_BASE
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:506: warning: "UART_PROTOCOL_BAUDRATE" re
+defined
+  506 | #define UART_PROTOCOL_BAUDRATE         (UART_BaudRate921600) //语音模块协议使用的串口波特率。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:551: note: this is the location of the previous definition
+  551 | #define UART_PROTOCOL_BAUDRATE            (UART_BaudRate9600)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:554: warning: "AUDIO_PLAYER_ENABLE" redef
+ined
+  554 | #define AUDIO_PLAYER_ENABLE             1   //是否启用音频播放器。0:不启用,1:启用。不使用播放功能时，启用本地mp3播放器多占用内存：默认播放器52K、精简播放器36K
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:614: note: this is the location of the previous definition
+  614 | #define AUDIO_PLAYER_ENABLE                 0 //是否启用音频播放器   =1是 =0否
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:583: warning: "EXIT_WAKEUP_TIME" redefine
+d
+  583 | #define EXIT_WAKEUP_TIME                30*1000   //退出唤醒超时时间,单位毫秒。超过此配置指定的时间长度内没有识别到任何命令词，就会切换到只监听唤词状态。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:76: note: this is the location of the previous definition
+   76 | #define EXIT_WAKEUP_TIME                15000   //default exit wakeup time,unit ms
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:588: warning: "DEFAULT_MODEL_GROUP_ID" re
+defined
+  588 | #define DEFAULT_MODEL_GROUP_ID                1       //模型ID,用于指定上电启动时，默认进入的语言模型。通常0为命令词模型,1为唤醒词模型
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:143: note: this is the location of the previous definition
+  143 | #define DEFAULT_MODEL_GROUP_ID              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+<command-line>: note: this is the location of the previous definition
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:621: warning: "IF_JUST_CLOSE_HPOUT_WHILE_
+NO_PLAY" redefined
+  621 |     #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY   1
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../system/sdk_default_config.h:780: note: this is the location of the previous definition
+  780 | #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY          0//没有播报的时候只关HP：0：没有播报的时候关DAC（省电，但是蓝牙播报的时候会干扰ADC）
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/interpolate.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:622: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  622 |     #define HOST_CODEC_CHA_NUM  2
+      | 
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: note: this is the location of the pr
+evious definition
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+riscv-nuclei-elf-gcc -DPROJECT_NAME=\"offline_asr_llm_aiot_uart_sample\" -DCINN_MAX_CHA_NUM=1   -DNO_ASR_FLOW=0 -DUSE_AEC_MODULE=1 -DMULT_INTENT=1 -DHOST_CODEC_CHA_NUM=2 -DUSE_NN_DENOISE=1 -DMULT_INTENT=1 -DUSE_NN_VAD=1 -DSIMPLE_AUDIO_PLAYER_ENABLE=1 -DUSE_PWK=0 -DUSE_ALC_AUTO_SWITCH_MODULE=0 -DMULT_INTENT=1 -I../../../components/cias_opus/celt -I../../../components/cias_opus/src -I../../../components/cias_opus/silk -I../../../components/cias_opus/silk/fixed -I../../../components/cias_opus/silk/float -I../../../components/cias_opus/include -DOPUS_BUILD -DVAR_ARRAYS -DDISABLE_FLOAT_API -DFIXED_POINT -DHAVE_CONFIG_H -DSMALL_FOOTPRINT -I../../../components/cias_speex/include/speex -I../../../components/cias_speex/include/ogg -I../../../components/cias_speex/include -I../../../components/cias_speex/libspeex -I../../../components/cias_speex/port	    -DAUDIO_COMPRESS_SPEEX_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1 -DNET_AUDIO_PLAY_BY_MP3=1 -DAUDIO_DATA_PLAY_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_HPOUT=0 -DUSE_AUDIO_UPLOAD_BY_IIS=0 -march=rv32imafc -mabi=ilp32f -mcmodel=medlow -msmall-data-limit=8 -msave-restore -mfdiv -Os -fmessage-length=0 -flto -fsigned-char -ffunction-sections -fdata-sections -fno-common -fno-delete-null-pointer-checks -fno-unroll-loops  -g -std=gnu11 -MMD -MP -DCI_CONFIG_FILE=\"user_config.h\" -DCORE_ID=0 -fshort-enums -DASR_CODE_VERSION=2 -I../../../components/cias_opus/src/ -I../../../components/cias_opus/silk/ -I../../../components/cias_opus/silk/fixed/ -I../../../components/cias_opus/celt/ -I../../../components/cias_opus/include -I../../../components//cias_g722/ -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_common -I../../../components/cias_lib/ -I../../../driver/ci130x_chip_driver/inc -I../../../driver/boards -I../../../driver/third_device_driver/outside_codec -I../../../system -I../../../components/log -I../../../components/assist -I../../../components/assist/cli -I../../../components/assist/cli/port -I../../../components/freertos/include -I../../../components/freertos/portable/GCC/N307 -I../../../components -I../../../components/alg/vp_host -I../../../components/VPR -I../../../components/alg/nn_denoise -I../../../components/alg/tra_denoise -I../../../components/asr -I../../../components/asr/asr_top -I../../../components/asr/asr_top/asr_top_inc -I../../../components/asr/decoder_v2/decoder_inc -I../../../components/asr/vad_fe -I../../../components/asr/vad_fe/vad_fe_inc -I../../../components/asr/dnn -I../../../components/asr/dnn/dnn_inc -I../../../components/asr/npu/npu_inc -I../../../components/asr/nn_and_flash -I../../../components/asr/nn_and_flash/nn_and_flash_inc -I../../../components/fft -I../../../components/nlp -I../../../components/protocol -I../../../components/ci_tools -I../../../components/msg_com -I../../../components/led -I../../../components/simple_audio_player -I../../../components/player/audio_play -I../../../components/player/mp3lib/mp3pub -I../../../components/player/aaclib/aacpub -I../../../components/player/flacdec -I../../../components/player/m4a -I../../../components/player/adpcm -I../../../components/status_share -I../../../components/flash_control/flash_control_inc -I../../../components/flash_encrypt -I../../../components/codec_manager -I../../../components/ci_nvdm -I../../../components/cmd_info -I../../../components/sys_monitor -I../../../components/ota -I../../../components/audio_pre_rslt_iis_out -I../../../components/audio_in_manage -I../../../components/assist/SEGGER -I../../../components/assist/SEGGER/config -I../../../components/nuclear_com -I../../../components/audio_pre_rslt_iis_out -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_cwsl -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_sed -I../../../utils -I../../../components/tvad -I../../../components/alg -I../../../components/alg/denoise -I../../../components/alg/beamforming -I../../../components/alg/dereverb -I../../../components/alg/alc_auto_switch -I../../../components/alg/basic_alg -I../../../components/alg/aec -I../../../components/alg/doa/nn_doa -I../../../components/alg/doa/gcc_doa -I../../../components/alg/sound_event_detection -I../../../components/alg/agc -I../../../components/aes/ -I../../../components/ota -I../../../components/ci_common -I../../../components/ci_cwsl_v2 -I../../../components/alg/pwk/ -I../../../components/ir_remote_driver -I../../../components/factory_test/ -c -o "build/objs/stereo_MS_to_LR.o" "../../../components/cias_opus/silk/stereo_MS_to_LR.c"
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:92: warning: "REF_DIFF_SINGLE" redefined
+   92 | #define REF_DIFF_SINGLE                 1      //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mic aec 使用 单端 
+mic)
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:811: note: this is the location of the previous definition
+  811 | #define REF_DIFF_SINGLE                     0              //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mi
+c aec 使用 单端 mic)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:138: warning: "PGA_GAIN_L" redefined
+  138 | #define PGA_GAIN_L                          20.0f         //正常工作下的左通道增益值,以及双麦算法时的左通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:823: note: this is the location of the previous definition
+  823 | #define PGA_GAIN_L                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:140: warning: "PGA_GAIN_R" redefined
+  140 | #define PGA_GAIN_R                          4.0f          //正常工作下的右通道增益值,以及双麦算法时的右通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:827: note: this is the location of the previous definition
+  827 | #define PGA_GAIN_R                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:169: warning: "DIG_GAIN_R" redefined
+  169 | #define DIG_GAIN_R                          6.0f
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:847: note: this is the location of the previous definition
+  847 | #define DIG_GAIN_R                          1.0f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:231: warning: "AEC_TOP_CLIP_DETECT_ENABLE
+" redefined
+  231 | #define AEC_TOP_CLIP_DETECT_ENABLE        1                                  //1-开启AEC削顶检查 0-关闭AEC削顶检查
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:932: note: this is the location of the previous definition
+  932 | #define AEC_TOP_CLIP_DETECT_ENABLE                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:232: warning: "AEC_TOP_CLIP_REDUCE_GAIN" 
+redefined
+  232 | #define AEC_TOP_CLIP_REDUCE_GAIN          2                                  //开启AEC_TOP_CLIP_DETECT_ENABLE的情况下
+，AEC处理期间，出现mic削顶后，减小的mic增益，保护AEC计算\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:928: note: this is the location of the previous definition
+  928 | #define AEC_TOP_CLIP_REDUCE_GAIN                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:310: warning: "DEFAULT_STOP_SILCNT" redef
+ined
+  310 | #define DEFAULT_STOP_SILCNT                 (1)                 // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-20
+0] 建议范围 [1-10] \
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:207: note: this is the location of the previous definition
+  207 | #define DEFAULT_STOP_SILCNT     (2)  // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-200] 建议范围 [1-10]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:315: warning: "MAX_STOP_VAD_FRM" redefine
+d
+  315 | #define MAX_STOP_VAD_FRM                    (30 )                //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加
+长;过短导致出现截断，\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:185: note: this is the location of the previous definition
+  185 | #define MAX_STOP_VAD_FRM        (30)  //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加长;过短导致出现截断，长词识别为短词 ,建议：英文/小
+语种 该值至少35,理论范围 [1-60],建议范围[20-50]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:417: warning: "SAP_SOURCE_DATA_BUF_SIZE" 
+redefined
+  417 | #define SAP_SOURCE_DATA_BUF_SIZE                          1024           //比特率大于128kbps，建议使用2048
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:617: note: this is the location of the previous definition
+  617 | #define SAP_SOURCE_DATA_BUF_SIZE            160 //MP3解码buf大小
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:447: warning: "AUDIO_PLAY_USE_OUTSIDE" re
+defined
+  447 | #define AUDIO_PLAY_USE_OUTSIDE                          (1)              //启用自定义外部数据源播放
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:493: note: this is the location of the previous definition
+  493 | #define AUDIO_PLAY_USE_OUTSIDE              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:505: warning: "UART_PROTOCOL_NUMBER" rede
+fined
+  505 | #define UART_PROTOCOL_NUMBER           (HAL_UART2_BASE)    //语音模块协议使用的串口，请勿与log共用同一个串口。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:547: note: this is the location of the previous definition
+  547 | #define UART_PROTOCOL_NUMBER           (HAL_UART1_BASE)// HAL_UART0_BASE ~ HAL_UART2_BASE
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:506: warning: "UART_PROTOCOL_BAUDRATE" re
+defined
+  506 | #define UART_PROTOCOL_BAUDRATE         (UART_BaudRate921600) //语音模块协议使用的串口波特率。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:551: note: this is the location of the previous definition
+  551 | #define UART_PROTOCOL_BAUDRATE            (UART_BaudRate9600)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:554: warning: "AUDIO_PLAYER_ENABLE" redef
+ined
+  554 | #define AUDIO_PLAYER_ENABLE             1   //是否启用音频播放器。0:不启用,1:启用。不使用播放功能时，启用本地mp3播放器多占用内存：默认播放器52K、精简播放器36K
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:614: note: this is the location of the previous definition
+  614 | #define AUDIO_PLAYER_ENABLE                 0 //是否启用音频播放器   =1是 =0否
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:583: warning: "EXIT_WAKEUP_TIME" redefine
+d
+  583 | #define EXIT_WAKEUP_TIME                30*1000   //退出唤醒超时时间,单位毫秒。超过此配置指定的时间长度内没有识别到任何命令词，就会切换到只监听唤词状态。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:76: note: this is the location of the previous definition
+   76 | #define EXIT_WAKEUP_TIME                15000   //default exit wakeup time,unit ms
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:588: warning: "DEFAULT_MODEL_GROUP_ID" re
+defined
+  588 | #define DEFAULT_MODEL_GROUP_ID                1       //模型ID,用于指定上电启动时，默认进入的语言模型。通常0为命令词模型,1为唤醒词模型
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:143: note: this is the location of the previous definition
+  143 | #define DEFAULT_MODEL_GROUP_ID              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+<command-line>: note: this is the location of the previous definition
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:621: warning: "IF_JUST_CLOSE_HPOUT_WHILE_
+NO_PLAY" redefined
+  621 |     #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY   1
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../system/sdk_default_config.h:780: note: this is the location of the previous definition
+  780 | #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY          0//没有播报的时候只关HP：0：没有播报的时候关DAC（省电，但是蓝牙播报的时候会干扰ADC）
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/stereo_MS_to_LR.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:622: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  622 |     #define HOST_CODEC_CHA_NUM  2
+      | 
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: note: this is the location of the pr
+evious definition
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+riscv-nuclei-elf-gcc -DPROJECT_NAME=\"offline_asr_llm_aiot_uart_sample\" -DCINN_MAX_CHA_NUM=1   -DNO_ASR_FLOW=0 -DUSE_AEC_MODULE=1 -DMULT_INTENT=1 -DHOST_CODEC_CHA_NUM=2 -DUSE_NN_DENOISE=1 -DMULT_INTENT=1 -DUSE_NN_VAD=1 -DSIMPLE_AUDIO_PLAYER_ENABLE=1 -DUSE_PWK=0 -DUSE_ALC_AUTO_SWITCH_MODULE=0 -DMULT_INTENT=1 -I../../../components/cias_opus/celt -I../../../components/cias_opus/src -I../../../components/cias_opus/silk -I../../../components/cias_opus/silk/fixed -I../../../components/cias_opus/silk/float -I../../../components/cias_opus/include -DOPUS_BUILD -DVAR_ARRAYS -DDISABLE_FLOAT_API -DFIXED_POINT -DHAVE_CONFIG_H -DSMALL_FOOTPRINT -I../../../components/cias_speex/include/speex -I../../../components/cias_speex/include/ogg -I../../../components/cias_speex/include -I../../../components/cias_speex/libspeex -I../../../components/cias_speex/port	    -DAUDIO_COMPRESS_SPEEX_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1 -DNET_AUDIO_PLAY_BY_MP3=1 -DAUDIO_DATA_PLAY_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_UART=1 -DUSE_AUDIO_UPLOAD_BY_HPOUT=0 -DUSE_AUDIO_UPLOAD_BY_IIS=0 -march=rv32imafc -mabi=ilp32f -mcmodel=medlow -msmall-data-limit=8 -msave-restore -mfdiv -Os -fmessage-length=0 -flto -fsigned-char -ffunction-sections -fdata-sections -fno-common -fno-delete-null-pointer-checks -fno-unroll-loops  -g -std=gnu11 -MMD -MP -DCI_CONFIG_FILE=\"user_config.h\" -DCORE_ID=0 -fshort-enums -DASR_CODE_VERSION=2 -I../../../components/cias_opus/src/ -I../../../components/cias_opus/silk/ -I../../../components/cias_opus/silk/fixed/ -I../../../components/cias_opus/celt/ -I../../../components/cias_opus/include -I../../../components//cias_g722/ -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_common -I../../../components/cias_lib/ -I../../../driver/ci130x_chip_driver/inc -I../../../driver/boards -I../../../driver/third_device_driver/outside_codec -I../../../system -I../../../components/log -I../../../components/assist -I../../../components/assist/cli -I../../../components/assist/cli/port -I../../../components/freertos/include -I../../../components/freertos/portable/GCC/N307 -I../../../components -I../../../components/alg/vp_host -I../../../components/VPR -I../../../components/alg/nn_denoise -I../../../components/alg/tra_denoise -I../../../components/asr -I../../../components/asr/asr_top -I../../../components/asr/asr_top/asr_top_inc -I../../../components/asr/decoder_v2/decoder_inc -I../../../components/asr/vad_fe -I../../../components/asr/vad_fe/vad_fe_inc -I../../../components/asr/dnn -I../../../components/asr/dnn/dnn_inc -I../../../components/asr/npu/npu_inc -I../../../components/asr/nn_and_flash -I../../../components/asr/nn_and_flash/nn_and_flash_inc -I../../../components/fft -I../../../components/nlp -I../../../components/protocol -I../../../components/ci_tools -I../../../components/msg_com -I../../../components/led -I../../../components/simple_audio_player -I../../../components/player/audio_play -I../../../components/player/mp3lib/mp3pub -I../../../components/player/aaclib/aacpub -I../../../components/player/flacdec -I../../../components/player/m4a -I../../../components/player/adpcm -I../../../components/status_share -I../../../components/flash_control/flash_control_inc -I../../../components/flash_encrypt -I../../../components/codec_manager -I../../../components/ci_nvdm -I../../../components/cmd_info -I../../../components/sys_monitor -I../../../components/ota -I../../../components/audio_pre_rslt_iis_out -I../../../components/audio_in_manage -I../../../components/assist/SEGGER -I../../../components/assist/SEGGER/config -I../../../components/nuclear_com -I../../../components/audio_pre_rslt_iis_out -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_cwsl -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main -I../../../projects/offline_asr_llm_aiot_uart_sample/app/app_sed -I../../../utils -I../../../components/tvad -I../../../components/alg -I../../../components/alg/denoise -I../../../components/alg/beamforming -I../../../components/alg/dereverb -I../../../components/alg/alc_auto_switch -I../../../components/alg/basic_alg -I../../../components/alg/aec -I../../../components/alg/doa/nn_doa -I../../../components/alg/doa/gcc_doa -I../../../components/alg/sound_event_detection -I../../../components/alg/agc -I../../../components/aes/ -I../../../components/ota -I../../../components/ci_common -I../../../components/ci_cwsl_v2 -I../../../components/alg/pwk/ -I../../../components/ir_remote_driver -I../../../components/factory_test/ -c -o "build/objs/schur_FIX.o" "../../../components/cias_opus/silk/fixed/schur_FIX.c"
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:92: warning: "REF_DIFF_SINGLE" redefined
+   92 | #define REF_DIFF_SINGLE                 1      //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mic aec 使用 单端 
+mic)
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:811: note: this is the location of the previous definition
+  811 | #define REF_DIFF_SINGLE                     0              //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mi
+c aec 使用 单端 mic)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:138: warning: "PGA_GAIN_L" redefined
+  138 | #define PGA_GAIN_L                          20.0f         //正常工作下的左通道增益值,以及双麦算法时的左通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:823: note: this is the location of the previous definition
+  823 | #define PGA_GAIN_L                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:140: warning: "PGA_GAIN_R" redefined
+  140 | #define PGA_GAIN_R                          4.0f          //正常工作下的右通道增益值,以及双麦算法时的右通道增益
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:827: note: this is the location of the previous definition
+  827 | #define PGA_GAIN_R                          28.5f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:169: warning: "DIG_GAIN_R" redefined
+  169 | #define DIG_GAIN_R                          6.0f
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:847: note: this is the location of the previous definition
+  847 | #define DIG_GAIN_R                          1.0f
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:231: warning: "AEC_TOP_CLIP_DETECT_ENABLE
+" redefined
+  231 | #define AEC_TOP_CLIP_DETECT_ENABLE        1                                  //1-开启AEC削顶检查 0-关闭AEC削顶检查
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:932: note: this is the location of the previous definition
+  932 | #define AEC_TOP_CLIP_DETECT_ENABLE                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:232: warning: "AEC_TOP_CLIP_REDUCE_GAIN" 
+redefined
+  232 | #define AEC_TOP_CLIP_REDUCE_GAIN          2                                  //开启AEC_TOP_CLIP_DETECT_ENABLE的情况下
+，AEC处理期间，出现mic削顶后，减小的mic增益，保护AEC计算\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:928: note: this is the location of the previous definition
+  928 | #define AEC_TOP_CLIP_REDUCE_GAIN                     0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:310: warning: "DEFAULT_STOP_SILCNT" redef
+ined
+  310 | #define DEFAULT_STOP_SILCNT                 (1)                 // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-20
+0] 建议范围 [1-10] \
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:207: note: this is the location of the previous definition
+  207 | #define DEFAULT_STOP_SILCNT     (2)  // 识别结束静音连续次数宏：识别结束停顿静音,值越大支持的停顿时间越长,理论范围 [1-200] 建议范围 [1-10]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:315: warning: "MAX_STOP_VAD_FRM" redefine
+d
+  315 | #define MAX_STOP_VAD_FRM                    (30 )                //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加
+长;过短导致出现截断，\
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:185: note: this is the location of the previous definition
+  185 | #define MAX_STOP_VAD_FRM        (30)  //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加长;过短导致出现截断，长词识别为短词 ,建议：英文/小
+语种 该值至少35,理论范围 [1-60],建议范围[20-50]
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:417: warning: "SAP_SOURCE_DATA_BUF_SIZE" 
+redefined
+  417 | #define SAP_SOURCE_DATA_BUF_SIZE                          1024           //比特率大于128kbps，建议使用2048
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:617: note: this is the location of the previous definition
+  617 | #define SAP_SOURCE_DATA_BUF_SIZE            160 //MP3解码buf大小
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:447: warning: "AUDIO_PLAY_USE_OUTSIDE" re
+defined
+  447 | #define AUDIO_PLAY_USE_OUTSIDE                          (1)              //启用自定义外部数据源播放
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:493: note: this is the location of the previous definition
+  493 | #define AUDIO_PLAY_USE_OUTSIDE              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:505: warning: "UART_PROTOCOL_NUMBER" rede
+fined
+  505 | #define UART_PROTOCOL_NUMBER           (HAL_UART2_BASE)    //语音模块协议使用的串口，请勿与log共用同一个串口。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:547: note: this is the location of the previous definition
+  547 | #define UART_PROTOCOL_NUMBER           (HAL_UART1_BASE)// HAL_UART0_BASE ~ HAL_UART2_BASE
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:506: warning: "UART_PROTOCOL_BAUDRATE" re
+defined
+  506 | #define UART_PROTOCOL_BAUDRATE         (UART_BaudRate921600) //语音模块协议使用的串口波特率。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:551: note: this is the location of the previous definition
+  551 | #define UART_PROTOCOL_BAUDRATE            (UART_BaudRate9600)
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:554: warning: "AUDIO_PLAYER_ENABLE" redef
+ined
+  554 | #define AUDIO_PLAYER_ENABLE             1   //是否启用音频播放器。0:不启用,1:启用。不使用播放功能时，启用本地mp3播放器多占用内存：默认播放器52K、精简播放器36K
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:614: note: this is the location of the previous definition
+  614 | #define AUDIO_PLAYER_ENABLE                 0 //是否启用音频播放器   =1是 =0否
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:583: warning: "EXIT_WAKEUP_TIME" redefine
+d
+  583 | #define EXIT_WAKEUP_TIME                30*1000   //退出唤醒超时时间,单位毫秒。超过此配置指定的时间长度内没有识别到任何命令词，就会切换到只监听唤词状态。
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:76: note: this is the location of the previous definition
+   76 | #define EXIT_WAKEUP_TIME                15000   //default exit wakeup time,unit ms
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:588: warning: "DEFAULT_MODEL_GROUP_ID" re
+defined
+  588 | #define DEFAULT_MODEL_GROUP_ID                1       //模型ID,用于指定上电启动时，默认进入的语言模型。通常0为命令词模型,1为唤醒词模型
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:143: note: this is the location of the previous definition
+  143 | #define DEFAULT_MODEL_GROUP_ID              0
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+<command-line>: note: this is the location of the previous definition
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:621: warning: "IF_JUST_CLOSE_HPOUT_WHILE_
+NO_PLAY" redefined
+  621 |     #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY   1
+      | 
+In file included from ../../../driver/ci130x_chip_driver/inc/ci130x_scu.h:15,
+                 from ../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:47,
+                 from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../system/sdk_default_config.h:780: note: this is the location of the previous definition
+  780 | #define IF_JUST_CLOSE_HPOUT_WHILE_NO_PLAY          0//没有播报的时候只关HP：0：没有播报的时候关DAC（省电，但是蓝牙播报的时候会干扰ADC）
+      | 
+In file included from ../../../components/cias_opus/include/config.h:34,
+                 from ../../../components/cias_opus/silk/fixed/schur_FIX.c:29:
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:622: warning: "HOST_CODEC_CHA_NUM" redefi
+ned
+  622 |     #define HOST_CODEC_CHA_NUM  2
+      | 
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_main/user_config.h:616: note: this is the location of the pr
+evious definition
+  616 | #define HOST_CODEC_CHA_NUM              1
+      | 
+Building target: build/offline_asr_llm_aiot_uart_sample.elf
+Invoking: GNU RISC-V Cross C++ Linker
+riscv-nuclei-elf-g++ -march=rv32imafc -mabi=ilp32f -mcmodel=medlow -msmall-data-limit=8 -msave-restore -mfdiv -Os -fmessage-length=0	-flto -fsigned-char -ffunction-sections -fdata-sections -fno-common -fno-delete-null-pointer-checks -fno-unroll-loops -g -T "../lds/ci130x_asr_alg_mcu.lds"  -nostartfiles -Xlinker  --gc-sections -Wl,-Map,"build/offline_asr_llm_aiot_uart_sample.map" --specs=nano.specs -Wl,--wrap,memcmp -Wl,--wrap,memcpy -Wl,--wrap,memmove -Wl,--wrap,memset -Wl,--wrap,strcat -Wl,--wrap,strcmp -Wl,--wrap,strcpy -Wl,--wrap,strlen -Wl,--wrap,strncat -Wl,--wrap,strncmp -Wl,--wrap,strncpy -Wl,--wrap,strstr -Wl,--wrap,stpcpy -Wl,--wrap,stpncpy -Wl,--wrap,strnlen -Wl,--wrap,strtoul -Wl,--wrap,atol -Wl,--wrap,qsort -Wl,--wrap,malloc -Wl,--wrap,free -Wl,--wrap,vsnprintf -Wl,--wrap,sprintf -Wl,--wrap,sscanf -Wl,--wrap,abs -Wl,--wrap,isnanf -Wl,--wrap,isnan -Wl,--wrap,isinf -Wl,--wrap,isinff -Wl,--wrap,cosf -Wl,--wrap,sinf -Wl,--wrap,tanf -Wl,--wrap,expf -Wl,--wrap,sqrtf -Wl,--wrap,fabsf -Wl,--wrap,logf -Wl,--wrap,log10f -Wl,--wrap,atoi -L../../../libs -L../../../components/freertos/portable/GCC -L../../../components/asr/decoder -L../../../utils -L../../../libs -L../../../libs -L../../../libs -L../../../libs -L../../../libs -L../../../libs -L../../../libs  -o "build/offline_asr_llm_aiot_uart_sample.elf"  build/objs/ci130x_init.o build/objs/ci130x_vtable.o build/objs/ci130x_startup.o build/objs/ci130x_it.o build/objs/ci130x_system.o build/objs/platform_config.o build/objs/ci130x_handlers.o build/objs/baudrate_calibrate.o build/objs/debug_time_consuming.o build/objs/croutine.o build/objs/event_groups.o build/objs/list.o build/objs/queue.o build/objs/stream_buffer.o build/objs/tasks.o build/objs/timers.o build/objs/heap_4.o build/objs/ci_log.o build/objs/FreeRTOS_CLI.o build/objs/UARTCommandConsole.o build/objs/serial.o build/objs/Sample_CLI_commands.o build/objs/ci_flash_data_info.o build/objs/flash_control_inner_port.o build/objs/ota_aes.o build/objs/ota_partition_verify.o build/objs/simple_audio_player.o build/objs/player_data_fetcher.o build/objs/mp3_decoder_api.o build/objs/g722_decoder_api.o build/objs/pcm_decoder_api.o build/objs/opus_decoder_api.o build/objs/audio_play_api.o build/objs/audio_play_decoder.o build/objs/audio_play_process.o build/objs/audio_play_os_port.o build/objs/audio_play_device.o build/objs/get_play_data.o build/objs/adpcmdec.o build/objs/adpcm.o build/objs/parse_m4a_atom_containers_port.o build/objs/parse_m4a_atom_containers.o build/objs/bitstreamf.o build/objs/flacdecoder.o build/objs/tables.o build/objs/status_share.o build/objs/ci_nvdata_manage.o build/objs/ci_nvdata_port.o build/objs/command_file_reader.o build/objs/command_info.o build/objs/prompt_player.o build/objs/audio_in_manage_inner.o build/objs/asr_malloc_port.o build/objs/asr_process_callback_decoder.o build/objs/asr_process_callback.o build/objs/codec_manager.o build/objs/codec_manage_inner_port.o build/objs/chipintelli_cloud_protocol.o build/objs/ci_alg_common_api.o build/objs/vp_nn_cmpt_port_host.o build/objs/voice_print_recognition.o build/objs/voice_print_wman_recognition.o build/objs/voice_module_uart_protocol_g1.o build/objs/i2c_protocol_module.o build/objs/voice_module_uart_protocol.o build/objs/aec_gain_tools.o build/objs/uart_dump_tools.o build/objs/cias_factory_test.o build/objs/color_light_control.o build/objs/led_light_control.o build/objs/ci130x_audio_pre_rslt_out.o build/objs/ci130x_core_eclic.o build/objs/ci130x_core_timer.o build/objs/ci130x_dma.o build/objs/ci130x_codec.o build/objs/ci130x_pdm.o build/objs/ci130x_alc.o build/objs/ci130x_iisdma.o build/objs/ci130x_core_misc.o build/objs/ci130x_iis.o build/objs/ci130x_adc.o build/objs/ci130x_gpio.o build/objs/ci130x_iic.o build/objs/ci130x_pwm.o build/objs/ci130x_timer.o build/objs/ci130x_uart.o build/objs/ci130x_lowpower.o build/objs/ci130x_iwdg.o build/objs/ci130x_spiflash.o build/objs/ci130x_dtrflash.o build/objs/es7243e.o build/objs/board.o build/objs/board_default.o build/objs/dichotomy_find.o build/objs/crc.o build/objs/main.o build/objs/code_switch.o build/objs/system_hook.o build/objs/system_msg_deal.o build/objs/ci_ssp_config.o build/objs/user_msg_deal.o build/objs/doa_app_handle.o build/objs/cwsl_app_handle.o build/objs/sed_app_host.o build/objs/cias_audio_data_handle.o build/objs/cias_network_msg_protocol.o build/objs/cias_network_msg_send_task.o build/objs/cias_uart_protocol.o build/objs/cias_voice_upload.o build/objs/cias_voice_plyer_handle.o build/objs/opus.o build/objs/opus_decoder.o build/objs/opus_encoder.o build/objs/repacketizer.o build/objs/analysis.o build/objs/mlp_data.o build/objs/mlp.o build/objs/A2NLSF.o build/objs/ana_filt_bank_1.o build/objs/biquad_alt.o build/objs/bwexpander.o build/objs/bwexpander_32.o build/objs/check_control_input.o build/objs/CNG.o build/objs/code_signs.o build/objs/control_audio_bandwidth.o build/objs/control_SNR.o build/objs/control_codec.o build/objs/debug.o build/objs/dec_API.o build/objs/decode_core.o build/objs/decode_frame.o build/objs/decode_indices.o build/objs/decode_parameters.o build/objs/decode_pitch.o build/objs/decode_pulses.o build/objs/decoder_set_fs.o build/objs/enc_API.o build/objs/encode_indices.o build/objs/encode_pulses.o build/objs/gain_quant.o build/objs/HP_variable_cutoff.o build/objs/init_encoder.o build/objs/init_decoder.o build/objs/inner_prod_aligned.o build/objs/interpolate.o build/objs/lin2log.o build/objs/log2lin.o build/objs/LP_variable_cutoff.o build/objs/LPC_analysis_filter.o build/objs/LPC_fit.o build/objs/LPC_inv_pred_gain.o build/objs/NLSF_decode.o build/objs/NLSF_del_dec_quant.o build/objs/NLSF_encode.o build/objs/NLSF_stabilize.o build/objs/NLSF_unpack.o build/objs/NLSF_VQ.o build/objs/NLSF_VQ_weights_laroia.o build/objs/NLSF2A.o build/objs/NSQ.o build/objs/NSQ_del_dec.o build/objs/pitch_est_tables.o build/objs/PLC.o build/objs/process_NLSFs.o build/objs/quant_LTP_gains.o build/objs/resampler.o build/objs/resampler_down2.o build/objs/resampler_down2_3.o build/objs/resampler_private_AR2.o build/objs/resampler_private_down_FIR.o build/objs/resampler_private_IIR_FIR.o build/objs/resampler_private_up2_HQ.o build/objs/resampler_rom.o build/objs/shell_coder.o build/objs/sigm_Q15.o build/objs/sort.o build/objs/stereo_decode_pred.o build/objs/stereo_encode_pred.o build/objs/stereo_find_predictor.o build/objs/stereo_LR_to_MS.o build/objs/stereo_MS_to_LR.o build/objs/stereo_quant_pred.o build/objs/sum_sqr_shift.o build/objs/table_LSF_cos.o build/objs/tables_gain.o build/objs/tables_LTP.o build/objs/tables_NLSF_CB_WB.o build/objs/tables_pulses_per_block.o build/objs/tables_NLSF_CB_NB_MB.o build/objs/tables_pitch_lag.o build/objs/tables_other.o build/objs/VAD.o build/objs/VQ_WMat_EC.o build/objs/apply_sine_window_FIX.o build/objs/autocorr_FIX.o build/objs/burg_modified_FIX.o build/objs/corrMatrix_FIX.o build/objs/encode_frame_FIX.o build/objs/find_LPC_FIX.o build/objs/find_LTP_FIX.o build/objs/find_pitch_lags_FIX.o build/objs/find_pred_coefs_FIX.o build/objs/k2a_FIX.o build/objs/k2a_Q16_FIX.o build/objs/LTP_analysis_filter_FIX.o build/objs/LTP_scale_ctrl_FIX.o build/objs/pitch_analysis_core_FIX.o build/objs/process_gains_FIX.o build/objs/noise_shape_analysis_FIX.o build/objs/regularize_correlations_FIX.o build/objs/residual_energy_FIX.o build/objs/residual_energy16_FIX.o build/objs/schur_FIX.o build/objs/schur64_FIX.o build/objs/vector_ops_FIX.o build/objs/warped_autocorrelation_FIX.o build/objs/celt.o build/objs/celt_decoder.o build/objs/bands.o build/objs/celt_encoder.o build/objs/celt_lpc.o build/objs/cwrs.o build/objs/entcode.o build/objs/entenc.o build/objs/entdec.o build/objs/kiss_fft.o build/objs/laplace.o build/objs/mathops.o build/objs/mdct.o build/objs/modes.o build/objs/pitch.o build/objs/quant_bands.o build/objs/rate.o build/objs/vq.o build/objs/g722_decode.o build/objs/g722_encode.o build/objs/cJSON.o  -lasr_host_dis_deepse_v2  -lspeex -lm -lnewlib_port -lfreertos_port -ldsu -lflash_encrypt -lcwsl_v2 -lbnpu_math -lspeex -lcikd_pro_cwsl_dis_frm
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_audio_data_handle.c:1320:10: warning: type
+ of 'network_port_recv_queue_init' does not match original declaration [-Wlto-type-mismatch]
+ 1320 |     if (!network_port_recv_queue_init())
+      |          ^
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:33:6: note: return value t
+ype mismatch
+   33 | bool network_port_recv_queue_init(void)
+      |      ^
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:33:6: note: type '_Bool' s
+hould match type 'int'
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:33:6: note: 'network_port_
+recv_queue_init' was previously declared here
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:33:6: note: code may be mi
+soptimized unless '-fno-strict-aliasing' is used
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_audio_data_handle.c:1330:5: warning: type 
+of 'network_uart_port_init' does not match original declaration [-Wlto-type-mismatch]
+ 1330 |     network_uart_port_init();   //配置交互串口参数
+      |     ^
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:114:8: note: return value 
+type mismatch
+  114 | int8_t network_uart_port_init(void)
+      |        ^
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:114:8: note: type 'int8_t'
+ should match type 'int'
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_audio_handle/cias_uart_protocol.c:114:8: note: 'network_uart
+_port_init' was previously declared here
+../../../components/audio_in_manage/audio_in_manage_inner.c:592:28: warning: type of 'ci_doa_get_cb' does not match ori
+ginal declaration [-Wlto-type-mismatch]
+  592 | __attribute__((weak)) void ci_doa_get_cb(int doa) {}
+      |                            ^
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa/doa_app_handle.c:32:6: note: type mismatch in parameter 
+2
+   32 | void ci_doa_get_cb(int audio_state, int doa_angle)
+      |      ^
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa/doa_app_handle.c:32:6: note: type 'int' should match typ
+e 'void'
+../../../projects/offline_asr_llm_aiot_uart_sample/app/app_doa/doa_app_handle.c:32:6: note: 'ci_doa_get_cb' was previou
+sly declared here
+../../../components/simple_audio_player/simple_audio_player.c:815:47: warning: type of 'check_combination_index_state' 
+does not match original declaration [-Wlto-type-mismatch]
+  815 |         if(src_type == SAP_DATA_SRC_FLASH && !check_combination_index_state())
+      |                                               ^
+../../../components/cmd_info/prompt_player.c:84:6: note: return value type mismatch
+   84 | bool check_combination_index_state(void)
+      |      ^
+../../../components/cmd_info/prompt_player.c:84:6: note: type '_Bool' should match type 'int'
+../../../components/cmd_info/prompt_player.c:84:6: note: 'check_combination_index_state' was previously declared here
+../../../components/cmd_info/prompt_player.c:84:6: note: code may be misoptimized unless '-fno-strict-aliasing' is used
+../../../components/ci_common/ci_alg_common_api.c:20:56: warning: type of 'pvPortMalloc' does not match original declar
+ation [-Wlto-type-mismatch]
+   20 |     ci_common_handle_t * handle = (ci_common_handle_t*)pvPortMalloc(sizeof(ci_common_handle_t));
+      |                                                        ^
+../../../components/freertos/portable/MemMang/heap_4.c:135:7: note: return value type mismatch
+  135 | void *pvPortMalloc( size_t xWantedSize )
+      |       ^
+../../../components/freertos/portable/MemMang/heap_4.c:135:7: note: 'pvPortMalloc' was previously declared here
+../../../components/freertos/portable/MemMang/heap_4.c:135:7: note: code may be misoptimized unless '-fno-strict-aliasi
+ng' is used
+../../../startup/ci130x_init.c:94:12: warning: type of 'efuse_check_idle' does not match original declaration [-Wlto-ty
+pe-mismatch]
+   94 |     while(!efuse_check_idle());
+      |            ^
+../../../driver/ci130x_chip_driver/src/ci130x_efuse.c:73:6: note: return value type mismatch
+../../../driver/ci130x_chip_driver/src/ci130x_efuse.c:73:6: note: type '_Bool' should match type 'int'
+../../../driver/ci130x_chip_driver/src/ci130x_efuse.c:73:6: note: 'efuse_check_idle' was previously declared here
+../../../driver/ci130x_chip_driver/src/ci130x_efuse.c:73:6: note: code may be misoptimized unless '-fno-strict-aliasing
+' is used
+Finished building target: build/offline_asr_llm_aiot_uart_sample.elf
+ 
+Inving: GNU RISC-V Cross Create Flash Image
+Finished building: ../firmware/user_code/[0]code.bin
+ 
+Invoking: GNU RISC-V Cross Create Listing
+riscv-nuclei-elf-objdump --demangle --disassemble --reloc --wide "build/offline_asr_llm_aiot_uart_sample.elf" > "build/offline_asr_llm_aiot_uart_sample.lst"
+riscv-nuclei-elf-size --format=berkeley "build/offline_asr_llm_aiot_uart_sample.elf"
+   text	   data	    bss	    dec	    hex	filename
+ 111956	   2088	 178030	 292074	  474ea	build/offline_asr_llm_aiot_uart_sample.elf
+Finished building: build/offline_asr_llm_aiot_uart_sample.lst
+ 

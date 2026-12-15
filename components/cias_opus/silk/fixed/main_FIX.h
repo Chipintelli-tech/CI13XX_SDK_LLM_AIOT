@@ -36,10 +36,10 @@ POSSIBILITY OF SUCH DAMAGE.
 #include "debug.h"
 #include "entenc.h"
 
-//#if ((defined(OPUS_ARM_ASM) && defined(FIXED_POINT)) \
-//   || defined(OPUS_ARM_MAY_HAVE_NEON_INTR))
-//#include "fixed/arm/warped_autocorrelation_FIX_arm.h"
-//#endif
+#if ((defined(OPUS_ARM_ASM) && defined(FIXED_POINT)) \
+   || defined(OPUS_ARM_MAY_HAVE_NEON_INTR))
+#include "fixed/arm/warped_autocorrelation_FIX_arm.h"
+#endif
 
 #ifndef FORCE_CPP_BUILD
 #ifdef __cplusplus
@@ -66,7 +66,8 @@ void silk_HP_variable_cutoff(
 
 /* Encoder main function */
 void silk_encode_do_VAD_FIX(
-    silk_encoder_state_FIX          *psEnc                                  /* I/O  Pointer to Silk FIX encoder state                                           */
+    silk_encoder_state_FIX          *psEnc,                                 /* I/O  Pointer to Silk FIX encoder state                                           */
+    opus_int                        activity                                /* I    Decision of Opus voice activity detector                                    */
 );
 
 /* Encoder main function */

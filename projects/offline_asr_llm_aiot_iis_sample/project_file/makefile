@@ -8,11 +8,15 @@ USER_ALG_CONFIG_MK := $(PROJECT_ALG_DIR)/user_alg_config.mk
 include $(USER_ALG_CONFIG_MK)
 include $(SDK_PATH)/utils/common_head.mk
 
+# OTA 组件联动构建(CI_OTA_ENABLE=1 时编译 ota_code.bin);
+# 在 all 规则之前引入, 使 OTA 镜像先于应用编译/链接产出
+include $(SDK_PATH)/utils/ota_component.mk
+
 #---音频上传云端接口类型: #1-串口输出  2-hpout输出  3-iis输出 (不可修改)
 AUDIO_UPLOAD_TYPE              := 3
 #---单麦就近唤醒:1-开启/0-关闭
 USE_PWK_ENABLE                 := 0
-#---意图数量:1-单意图   >1为多意图，最大支持3意图, 除USE_NULL、USE_DENOISE_NN和USE_DEREVERB可以支持多意图外，其他算法选项都只支持单意图
+#---意图数量(不可修改，目前离在线工程不支持多意图)
 MULT_INTENT                    := 1
 #---播放器类型: 0-精简播放器(相比老播放器节约内存15KB,功能简单) 1-老播放器(占内存较多，功能完善)
 USE_AUDIO_PLAYER_TYPE          := 0
@@ -76,6 +80,12 @@ else
 	C_FLAGS += -DMULT_INTENT=$(MULT_INTENT) -DDEFAULT_STOP_SILCNT=15 -DASR_FE_REDUCE_MEM=1 -DMAX_STOP_VAD_FRM=60
 #多意图需要使用帧长统计功能
 	USE_DECODE_FRM := 1
+endif
+
+ifeq ($(USE_NN_VAD), 1) 
+ifeq ($(USE_NN_DENOISE), 0) 
+$(error "err USE_NN_VAD must USE_NN_DENOISE!!!")
+endif
 endif
 
 ifeq ($(USE_AUDIO_PLAYER_TYPE), 0)

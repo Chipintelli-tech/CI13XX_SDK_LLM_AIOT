@@ -8,10 +8,11 @@
 1.硬件参数配置：
  * --1.1 板级选择配置
  * --1.2 时钟/内外置1.1V电压/自适应波特率 配置
- * --1.3 双麦克时AEC的参考通路配置
+ * --1.3 AEC的参考通路配置
  * --1.4 内置CODEC配置
- * --1.5 外置CODEC配置
- * --1.6 IIS配置
+ * --1.5 数字PDM配置
+ * --1.6 外置CODEC配置
+ * --1.7 IIS配置
  * 2.算法参数配置：
  * --2.1 前端算法参数配置
  * ---2.1.1 GCC DOA参数配置
@@ -47,9 +48,10 @@
 /**********************************************1.硬件参数配置*************************************************/
 
 /***********************************1.1板级选择配置************************************/ 
-/*板级配置更多细节请查看:https://document.chipintelli.com/硬件资料-->模块手册
-chipintelli提供的部分开发板和模组，可以通过下面的宏选择，也可以参考开发板的板级配置文
-件添加自定义板级配置文件*/
+/*板级配置更多细节请查看下方"硬件选型指南"链接
+ * https://document.chipintelli.com/%E7%A1%AC%E4%BB%B6%E5%BC%80%E5%8F%91/%E7%A1%AC%E4%BB%B6%E9%80%89%E5%9E%8B%E6%8C%87%E5%8D%97/
+ * chipintelli提供的部分开发板和模组，可以通过下面的宏选择，也可以参考开发板的板级配置文
+ * 件添加自定义板级配置文件*/
 /*  
   USE_BOARD板级选择：
   1 - CI-D0XGS01J，端子模块，芯片型号必须设置为1302
@@ -86,6 +88,7 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define AUDIO_IN_FROM_DMIC              0           //1-数字  0-模拟    是否使用数字MIC输入音频
 
 #define MIC_RECORD_IIS_SELECT           0      //MIC输入的IIS选择:0-内部codec IIS1   1-外部IIS0;
+//注意：内部codec单端差分配置，仅在自定义板级可用，使用chipintelli提供的部分开发板和模组时不可配置
 #define MIC_DIFF_SINGLE                 0      //1-单端  0-差分（通用模块都是差分模式，省成本的模块为单端(MICN_L 接GND)时，需要配置为SINGLE)
 #define REF_DIFF_SINGLE                 1      //1-单端  0-差分（D类功放是采用单mic aec 使用 差分 mic ; AB类功放是采用单mic aec 使用 单端 mic)
 
@@ -109,12 +112,18 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define BAUD_CALIBRATE_MAX_WAIT_TIME    400         // 等待反馈包的超时时间，单位毫秒。
 #endif
 
-/***********************************1.3 双麦克时AEC的参考通路配置************************************/ 
-/*1、双mic + aec算法必须外部挂codec作为信号回采(推荐7243e)
-  2、双dmic + 模拟右麦/外部挂codec(推荐7243e)作为信号回采
-  3、外部IIS0双麦 + 模拟右麦作为信号回采
+/***********************************1.3 AEC的参考通路配置************************************/ 
+/*双麦电路如下：
+  1、双模拟mic拾音 + aec算法必须外部挂codec作为信号回采(推荐7243e)
+  2、双数字mic拾音 + 模拟右麦/外部挂codec(推荐7243e)作为信号回采
+  3、外部IIS0双通道拾音 + 模拟右麦作为信号回采
+  单麦电路如下：
+  1、内部codc左通道拾音 + 内部codc右通道作为信号回采
+  2、内部codc右通道拾音 + 内部codc左通道作为信号回采
 */
-#if USE_AEC_MODULE && OFFLINE_DUAL_MIC_ALG_SUPPORT
+#if USE_AEC_MODULE
+//双麦电路配置
+#if OFFLINE_DUAL_MIC_ALG_SUPPORT
 #if AUDIO_IN_FROM_DMIC 
 #define REF_IN_FROM_INNER_CODEC         1      //采用2 DMIC + 内部codec右通道作为信号回采
 #define IF_USE_ANOTHER_CODEC_TO_GET_REF 0      //采用2 DMIC + 外挂codec输入REF信号
@@ -122,6 +131,11 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define REF_IN_FROM_INNER_CODEC         1      //采用外部IIS0双麦 + 模拟右麦作为信号回采
 #else
 #define IF_USE_ANOTHER_CODEC_TO_GET_REF 1
+#endif
+#else
+//单麦电路配置
+#define CODEC_RX_CHANNEL_FLAG           0     //0：内部codc左通道拾音 + 内部codc右通道作为信号回采\
+                                                1: 内部codc右通道拾音 + 内部codc左通道作为信号回采
 #endif
 #endif
 
@@ -154,7 +168,7 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #else
 #define DIG_GAIN_L                          6.0f 
 #endif
-#if (IF_USE_ANOTHER_CODEC_TO_GET_REF)//使用外部codec时，右通道使用MIC的差分单端判断
+#if (OFFLINE_DUAL_MIC_ALG_SUPPORT)//使用双麦算法时，右通道使用MIC的差分单端判断
 #if (MIC_DIFF_SINGLE == 0)
 #define DIG_GAIN_R                          1.0f
 #else
@@ -168,12 +182,19 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #endif
 #endif
 
-/***********************************1.5 外置CODEC配置************************************/ 
+/***********************************1.5 数字PDM配置************************************/ 
+#if AUDIO_IN_FROM_DMIC && REF_IN_FROM_INNER_CODEC
+//注意：以下配置为双数字麦加内部CODEC通道作回声参考方案的数字麦增益，其范围为-98.5dB到28.5dB，步进为0.5dB
+#define PDM_GAIN_L_R                          15.0f         //正常工作下的左/右通道增益值
+#define AEC_PDM_GAIN_L_R                      0.0f          //AEC处理时的左/右通道增益值
+#endif
+
+/***********************************1.6 外置CODEC配置************************************/ 
 #if (IF_USE_ANOTHER_CODEC_TO_GET_REF)
 #define OUTSIDE_CODEC_GAIN                  14.0f   //AEC的参考回路使用外部CODEC时的增益值(默认是7243e)，范围为-95.5f到32.0f对应-95.5~+32dB
 #endif
 
-/***********************************1.6 IIS配置************************************/ 
+/***********************************1.7 IIS配置************************************/ 
 #define INNER_CODEC_AUDIO_IN_USE_RESAMPLE   1   //默认打开   0:不开重采样   1：打开重采样，消耗24KB内存，识别效果会提升5个点左右
 //IIS0用户可配,IIS1 IIS2不支持用户配置(目前RX、TX只支持同一种模式,并且采样率也需要一致；以下时钟相关配置同时使用在RX和TX)-
 #define IIS0_MODE                           IIS_MASTER                    //IIS0 工作模式选择主或从
@@ -203,43 +224,52 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 /***********************************2.1 前端算法参数配置************************************/ 
 
 /***********************2.1.1 GCC DOA参数配置****************************/ 
-/* GCC DOA参数配置(注意：GCC DOA适用于声源到mic距离0.5m~3m的场景，GCC DOA不需要使用NN模型；
- * 当前参数适应15度内的俯仰角，大于15度俯仰角，需要根据GCC_DOA_MIC_DISTANCE_SCALE参数需要根据GCC_DOA_MIC_DISTANCE_SCALE说明来调)
+/* GCC DOA参数配置(注意：GCC DOA适用于声源到mic距离0.5m~3m的场景，GCC DOA不需要使用NN模型）
+ * 
+ * 算法效果调试说明：最小频率(GCC_DOA_MIN_FREQ)和导向向量补偿因子(GCC_DOA_MIC_DISTANCE_SCALE)均为：基准值+偏移值组成，
+ * 基准值优先选择对应的mic间距定值,然后若未到达效果，请根据以下步骤调试
+ * 
+ * 1、当远距离角度往90度偏移时（例如声源真实角度为0°/180°，输出却为40°/140°），先加大最小频率GCC_DOA_MIN_FREQ_OFFSET，建议步长为5，
+ * 若角度还是不准，继续进行步骤2
+ * 2、当前参数适应15度内的俯仰角，大于15度俯仰角，需要调整GCC_DOA_DISTANCE_OFFSET_SCALE，当角度往两端偏移时，比如声源真实角度为40°/140°
+ * ，输出却为20°/160°时，需将偏移值调大，反之往中间偏移（输出为60°/120°）时，将偏移值调小，步进为0.01
 */  
 #define GCC_DOA_MIC_DISTANCE              DISTANCE_40                         //mic间距(mm)
 #define GCC_DOA_ENG_MIN_THR               0.2f                                //能量阈值,范围0~1，建议步长为0.1, 算法起效的最小能量阈值
 #define GCC_DOA_DENOISE_EN                false                               //降噪开启效果更好，多耗内存6KB
-#define GCC_DOA_DISTANCE_OFFSET_SCALE     0.00f                               //导向向量补偿因子，偏移值
-//导向向量补偿因子,由基准值+偏移值组成；基准值为对应的mic间距定值，当角度往两端偏移时，比如声源真实角度为45°/135°，输出却为22°/157°时\
- ，需将偏移值调大，反之往中间偏移（输出为67°/112°）时，将偏移值调小，步进为0.01
+#define GCC_DOA_MIN_FREQ_OFFSET           0                                   //算法使用的最小频率，偏移值，步进为5
+#define GCC_DOA_DISTANCE_OFFSET_SCALE     0.00f                               //导向向量补偿因子，偏移值，步进为0.01
+//导向向量补偿因子&算法使用的最小频率
+#define GCC_DOA_MIN_FREQ                  MIN_FREQ_40 + GCC_DOA_MIN_FREQ_OFFSET
 #define GCC_DOA_MIC_DISTANCE_SCALE        DISTANCE_40_BASE_SCALE + GCC_DOA_DISTANCE_OFFSET_SCALE
 #define GCC_DOA_OUT_TYPE                  1                                   //doa输出类型：0-周期输出角度  1-唤醒词和命令词都输出角度
 
 /**********************2.1.2 AEC参数配置****************************/ 
 #define AEC_CTRL_MODE                     ENABLE_PLAYING_STATE_MODE          //aec控制模式 ENABLE_PLAYING_STATE_MODE-根据播报状态控制AEC工作状态  \
                                                                                           COMPUTE_REF_AMPL_MODE-根据幅值控制AEC工作状态
-#define AEC_REF_ENG_MIN_THR	              2000.0f                            //参考信号最小门限阈值，低于该门限阈值，AEC不进行计算      
+#define AEC_REF_ENG_MIN_THR               2000.0f                            //参考信号最小门限阈值，低于该门限阈值，AEC不进行计算      
 #define AEC_TOP_CLIP_DETECT_ENABLE        1                                  //1-开启AEC削顶检查 0-关闭AEC削顶检查
 #define AEC_TOP_CLIP_REDUCE_GAIN          2                                  //开启AEC_TOP_CLIP_DETECT_ENABLE的情况下，AEC处理期间，出现mic削顶后，减小的mic增益，保护AEC计算\
                                                                              设置范围推荐（0~4），该值设置过大会导致远场拾音效果下降，太小可能依旧会削顶\
                                                                             （减去增益后继续判断是否削顶，削顶则再减去该增益，最多减去3次AEC_TOP_CLIP_REDUCE_GAIN，该次播报结束后增益会返回到减增益之前的初值）
-#define AEC_WIENER_RATIO                  1.0f                               //控制维纳降噪系数，1.0为默认参数,范围为0.1~1.9,步进0.1,\
+#define AEC_WIENER_RATIO                  1.0f                               //控制维纳降噪系数，1.0为默认参数,推荐范围为0.1~1.9,步进0.1,\
                                                                              加大则人声保留更完整,但残留回声会相应变大；减小则回声消除更彻底，人声可能有轻微损失
+#define AEC_SINGLE_RATIO                  1.0f                               //单讲强度系数，1.0为默认参数,推荐范围为0.01~5.0,步进0.01,在单讲环境下，加大则残留回声更小，减小则残留回声更大
+#define AEC_DOUBLE_RATIO                  1.0f                               //双讲强度系数，1.0为默认参数,推荐范围为0.01~5.0,步进0.01,在双讲环境下，减小则人声和回声同时增大，增大则人声和回声同时减小
 #if USE_AEC_MODULE
 #define AEC_INTERRUPT_TYPE                2                                  //默认2: 命令词和唤醒词都可打断  1: 只有命令词能打断   0:只有唤醒词能打断
 #endif
 
 /**********************2.1.3 NN VAD参数配置****************************/ 
-#define NN_VAD_SENSITIVITY                                1              //灵敏度等级，设置0,1,2，对应低，中，高。灵敏度等级越高越灵敏;
-#define NN_VAD_FRONT_PORCH                                25             //前窗口大小，前端回退25帧400ms,每帧16ms（不可超过PCM_MSG_STREAM_NUM）
+#define NN_VAD_DEAL_WAKED_ENABLE                          0              //0-上电后一直检测NN VAD 1-唤醒状态检测NN VAD
+#define NN_VAD_SENSITIVITY                                3              //灵敏度等级，设置0,1,2,3,4,5,6，对应灵敏度等级越高越灵敏;
 #define NN_VAD_VALID_CHECK_MODE                           1              //VAD语音有效性检查模式：1-前置检查，等待判断语音有效后，再回退语音上传 2-后置检查，优先实时上传语音，检查有效性结果后通知WIFI端,建议关闭云端响应超时功能使能
-#define NN_VAD_VALID_NUM                                  25             //VAD_ON 状态的至少满足的有效帧数,取值为18~35，每帧10ms，大于该阈值则视为语音有效，低于该阈值识别结果无效
-#define NN_VAD_BACK_PORCH                                 30             //后窗口大小， VAD_ON->VAD_END 最多持续的帧数 ；取值20~40，每帧10ms（过小会导致说话停顿就VAD_END了)
+#define NN_VAD_VALID_NUM                                  14             //VAD_ON 状态的至少满足的有效帧数valid num,取值为13~25，每帧16ms，大于该阈值则视为语音有效，低于该阈值识别结果无效
+#define NN_VAD_BACK_PORCH                                 15             //后窗口大小， VAD_ON->VAD_END 最多持续的帧数 ；取值20~40，每帧16ms（过小会导致说话停顿就VAD_END了）
+#define NN_VAD_AEC_INC_BASE_DB                            0              //AEC期间灵敏度偏移DB，AEC期间使用维纳降噪，若外噪过大或回声残留导致起了VAD，可加大该参数让AEC期间NN VAD更不灵敏,为0则和非AEC期间一样，范围为0~2db，步进1db
 //超时强制VAD END检测
 #define NN_VAD_TIMEOUT_CHECK_ENABLE                       1              //0-不进行超时检测 1-进行超时检测-不可修改
 #define NN_VAD_TIMEOUT_VALUE                              5              //NN_VAD_TIMEOUT_CHECK_ENABLE开启时，强制结束录音的时间(单位S)，上传音频 
-#define NN_VAD_MIN_SPEECH_DB                              39             //最小人声能量,根据mic增益调整,推荐范围35db~50db（对应真实人声40~45db），越小支持的拾音越远；\
-													                                               该数值和mic 灵敏度和codec的增益配置相关，mic灵敏度越大，codec增益配置大，该数值需要调高一点；反之则调低一点 
 
 /**********************2.1.4 NN降噪参数配置****************************/ 
 #define DEFAULT_DENOISE_BETA                              1.0f           //缺省降噪强度系数，范围（0.0 < beta <= 1.0），1.0为默认降噪强度（完全的降噪效果），beta越小降噪强度越低
@@ -295,7 +325,7 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 
 
 /**********************2.2.2 本地VAD参数配置****************************/ 
-#define MAX_STOP_VAD_FRM                    (30 )                //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加长;过短导致出现截断，\
+#define MAX_STOP_VAD_FRM                    (30)                //配置VAD_END帧数宏 最大停顿静音间隔帧数 30=300ms 值越大识别响应时间会加长;过短导致出现截断，\
                                                                   长词识别为短词 ,建议：英文/小语种 该值至少35,理论范围 [1-60],建议范围[20-50]
 #define VAD_SENSITIVITY                     VAD_SENSITIVITY_HIGH //用于配置VAD灵敏度，分高(默认)、中、低；该值配为低，在低信噪比情况下会降低识别率
 #define VAD_START_BACK_FRAMES               (55)                 //VAD-START的时候，计算ASR特征回退的帧数,默认 55 帧 ，建议范围 20~60 ，太小 响应速度略快，\
@@ -316,7 +346,7 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define CWSL_WAKEUP_THRESHOLD       37          // 学习的唤醒词阈值门限，越小越灵敏，默认 37, 最小可配置到 32;
 #define CWSL_CMD_THRESHOLD          35          // 学习的命令词阈值门限，越小越灵敏，默认 35，最小可配置到 30；
 #define FOR_REG_2TIMES_FLOW_V2      0           // 学习时，说两遍/三遍逻辑，版本二流程，后续均和第一次的比较，一致学习成功，不一致，最多支持说 3 次\
-                                                     FOR_REG_2TIMES_FLOW_V2 配置 1时, CWSL_REG_TIMES 必须是 2或3	
+                                                     FOR_REG_2TIMES_FLOW_V2 配置 1时, CWSL_REG_TIMES 必须是 2或3    
 #define CWSL_REG_VAD_LEVEL          0           // 学习过程，灵敏度选项配置： 0 低灵敏度，可减少噪声对学习的干扰，需学习过程大声说话；1 高灵敏度，\
                                                 但也可以导致干扰噪声干扰学习
 #define CICWSL_TOTAL_TEMPLATE       CWSL_WAKEUP_NUMBER*3           //可存储模板数量
@@ -336,6 +366,8 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 /**********************3.3 串口采音配置****************************/ 
 /*  上传双/四声道数据;(注意：确保bnpu端和host端的对应串口需要关闭，打开PC的串口录音软件，再开机，避免数据错帧导致录音异常)
     2通道不压缩时多消耗12KB SYS内存，4通道G722压缩多消耗9KB ASR内存和17KB SYS内存,内存不够可先关闭重采样，
+    具体操作步骤请查看下方"大模型SDK采音调试说明"链接
+    https://document.chipintelli.com/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/SDK/CI13XX%E8%8A%AF%E7%89%87SDK/CI-SDK-AIOT/CI13XX_SDK_LLM_AIoT_V3.1.12/%E8%B5%84%E6%BA%90/%E5%A4%A7%E6%A8%A1%E5%9E%8BSDK%E9%87%87%E9%9F%B3%E8%B0%83%E8%AF%95%E8%AF%B4%E6%98%8E/
  */
 #define DEBUG_AUDIO_UART_UPLOAD_EN                0 //串口采音使能
 #if DEBUG_AUDIO_UART_UPLOAD_EN
@@ -363,6 +395,11 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define AUDIO_DATA_UPLOAD_BY_IIS                       (1)            //通过IIS上传语音功能配置，消耗12KB内存
 #endif
 
+//如果IIS0 rx作为参考信号输入，需要关闭IIS0 rx音频数据播放
+#if IF_USE_ANOTHER_CODEC_TO_GET_REF
+#define AUDIO_DATA_PLAY_BY_IIS                         (0)            //通IIS接收音频数据播放配置
+#endif
+
 #ifndef AUDIO_DATA_PLAY_BY_IIS
 #define AUDIO_DATA_PLAY_BY_IIS                         (1)            //通IIS接收音频数据播放配置
 #endif
@@ -376,9 +413,8 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define IIS_UPLOAD_IS_WAKEUP                              0           //1:唤醒后或者收到开始录音指令后开始录音 0：上电后开始录音不结束
 #define IIS_DOWNLOAD_BY_CMD                               1           //1:在收到指令后开始IIS播报 0：上电后开始IIS播报
 
-#define UPLOAD_NNDENOISE_AUDIO_DATA_ENABLE                1             //1-上传降噪的音频 0-上传非降噪的音频
+#define UPLOAD_NNDENOISE_AUDIO_DATA_ENABLE                0             //1-上传降噪的音频 0-上传非降噪的音频 注意：在安静或者低噪情况下使用非降噪音频云端识别率更高！！
 #define LOCAL_REC_VAD_END_ENABLE                          0             //本地识别后立即停止VAD
-#define WEAK_VAD_ENABLE                                   0             //1：唤醒后开始检测VAD  0：一直检测VAD
 
 #define NETWORK_RECV_BUFF_MAX_SIZE                       (256 + 16)               //接收网络端串口数据最大size-帧头+预留4字节
 #define NETWORK_SEND_BUFF_MAX_SIZE                       (256 + 16)               //发送串口数据到网络端最大size,pcm数据分4包传输，避免丢数据
@@ -399,19 +435,24 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define MSG_COM_USE_UART_EN            0   //0,关闭语音模块通讯协议。1,开启语音模块通讯协议。
 #define UART_PROTOCOL_NUMBER           (HAL_UART2_BASE)    //语音模块协议使用的串口，请勿与log共用同一个串口。
 #define UART_PROTOCOL_BAUDRATE         (UART_BaudRate921600) //语音模块协议使用的串口波特率。
-#define UART_PROTOCOL_VER              2   //语音模块协议版本号:1,一代协议。2,二代协议，255,平台生成协议
+#define UART_PROTOCOL_VER              2   //语音模块协议版本号:1,一代协议。2,二代协议，3,语音AI平台生成协议
 
-#define CLOUD_UART_PROTOCOL_EN         0   //云端协议使能-只有在启英开发者平台做固件配协议能用
-#if CLOUD_UART_PROTOCOL_EN
-#define CLOUD_CFG_UART_SEND_EN         1   //使能串口发送数据
-#define CLOUD_CFG_PLAY_EN              1   //播报音使能
-#define CLOUD_CFG_UART_PORT	         ((UART_TypeDef*)(HAL_UART1_BASE))// HAL_UART0_BASE ~ HAL_UART2_BASE，请勿与log共用同一个串口
-#define CLOUD_CFG_UART_BAUND_RATE    UART_BaudRate9600
-#endif
 
 /**********************3.6 OTA功能使能配置****************************/ 
 // 开启OTA功能，需修改打包升级工具版本，并在firmware\config.ini文件中设置成firmware_version=FW_V4，升级与被升级固件均要FW_V4版本工具打包生成
 #define CI_OTA_ENABLE                   0   // 1使能 0 不使能
+
+// OTA固件参数
+#define OTA_TIMOUT                      3    // 数据收发超时重试时间，单位秒，默认3
+#define OTA_RETRY_TIME                  3    // 数据收发重复发送次数，单位秒，默认3
+// 备份内容选择：0：不备份，1：备份，全设1为AB备份；
+#define OTA_BACKUP_CODE2                0    // 备份内容选择,code2分区:用户代码区，默认0
+#define OTA_BACKUP_ASR                  0    // 备份内容选择,asr分区-语言模型，默认0
+#define OTA_BACKUP_DNN                  0    // 备份内容选择,dnn分区-声学模型，默认0
+#define OTA_BACKUP_VOICE                0    // 备份内容选择,voice分区-音频数据，默认0
+#define OTA_BACKUP_USERFILE             0    // 备份内容选择,userfile分区-用户文件，默认0
+
+#define OTA_SKIP_UNNEED_PACK            1    // 升级模式，0：顺序请求下发每一包升级固件，1：跳过请求下发无需升级内容
 
 /**********************3.7 生产测试配置****************************/ 
 #define IIS_CHANNEL_ENG_CALC_EANBLE                       0              //iis通道能量计算
@@ -423,14 +464,14 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #define CIAS_UPLOD_FACTORY_TEST_REAL_VAL                  0              //上传音频上传过程中的实时值 0-不上传 1-上传  
 
 /**********************3.8 播放器参数配置****************************/ 
-#define AUDIO_PLAYER_ENABLE             0   //是否启用音频播放器。0:不启用,1:启用。不时用播放功能时，启用本地mp3播放器多占用52KB内存
+#define USE_AUDIO_PLAYER_FMT            0   //是否启用音频播放器。0:不启用,1:启用。不时用播放功能时，启用本地mp3播放器多占用52KB内存
 #define SAP_SOURCE_DATA_BUF_SIZE        160 //MP3解码buf大小
 #define PLAYER_CONTROL_PA               0   //是否有播放器控音频功放开关。0:功放常开,1:播放器在需要播放时才打开,但可能增加一点每一次播放的延迟时间
 #define VOLUME_MAX                      7   //设置音量调节的上限值，对应硬件支持的最大音量。
 #define VOLUME_MIN                      1   //设置音量调节的下限值，对应最小音量。
 #define VOLUME_DEFAULT                  5   //设置音量调节的默认值。
 
-#if AUDIO_PLAYER_ENABLE
+#if USE_AUDIO_PLAYER_FMT
 #if NET_AUDIO_PLAY_BY_OPUS
 #define USE_OPUS_DECODER                1   //为1时加入opus解码器，1:是 0:否。
 #else
@@ -467,8 +508,28 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 
 /**********************************************4.参数配置检查*************************************************/  
 
-#if (CONFIG_CI_LOG_UART == USE_UART_SEND_PRE_RSLT_AUDIO_NUMBER)
+#if (DEBUG_AUDIO_UART_UPLOAD_EN && (CONFIG_CI_LOG_UART == USE_UART_SEND_PRE_RSLT_AUDIO_NUMBER))
 #error  "log and debug audio uart number must not same!"
+#endif
+
+#if (WIFI_CMD_BY_UART && (CONFIG_CI_LOG_UART == UART_NUM_SEND_PLAY_AUDIO_NUMBER))
+#error  "log and wifi uart number must not same!"
+#endif
+
+#if (MSG_COM_USE_UART_EN && (CONFIG_CI_LOG_UART == UART_PROTOCOL_NUMBER))
+#error  "log and audio module uart number must not same!"
+#endif
+
+#if (DEBUG_AUDIO_UART_UPLOAD_EN &&  WIFI_CMD_BY_UART) && (USE_UART_SEND_PRE_RSLT_AUDIO_NUMBER == UART_NUM_SEND_PLAY_AUDIO_NUMBER)
+#error  "debug audio uart and wifi uart number must not same!"
+#endif
+
+#if (DEBUG_AUDIO_UART_UPLOAD_EN && MSG_COM_USE_UART_EN && (USE_UART_SEND_PRE_RSLT_AUDIO_NUMBER == UART_PROTOCOL_NUMBER))
+#error  "debug audio uart and audio module uart number must not same!"
+#endif
+
+#if (MSG_COM_USE_UART_EN && (WIFI_CMD_BY_UART) && (UART_NUM_SEND_PLAY_AUDIO_NUMBER == UART_PROTOCOL_NUMBER))
+#error  "wifi uart and audio module uart number must not same!"
 #endif
 
 #if USE_BEAMFORMING_MODULE  || (USE_NN_DOA || USE_GCC_DOA) || USE_DEREVERB_MODULE || USE_DUAL_MIC_ANY
@@ -514,8 +575,8 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #error "no support AUDIO_DATA_PLAY_BY_IIS && MIC_RECORD_IIS_SELECT toghter\n"
 #endif
 
-#if (AUDIO_DATA_PLAY_BY_IIS&&AUDIO_PLAYER_ENABLE)
-#error "no support AUDIO_DATA_PLAY_BY_IIS && AUDIO_PLAYER_ENABLE toghter\n"
+#if (AUDIO_DATA_PLAY_BY_IIS&&USE_AUDIO_PLAYER_FMT)
+#error "no support AUDIO_DATA_PLAY_BY_IIS && USE_AUDIO_PLAYER_FMT toghter\n"
 #endif
 
 #if ((CI_CHIP_TYPE == 1302) && (MIC_RECORD_IIS_SELECT || AUDIO_DATA_UPLOAD_BY_IIS \
@@ -559,6 +620,9 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #error "two mic alg, no alc auto\n"
 #endif
 
+#if AUDIO_IN_FROM_DMIC && USE_AEC_MODULE && !OFFLINE_DUAL_MIC_ALG_SUPPORT
+#error "dmic + aec , must use dual mic alg\n"
+#endif
 //单麦就近唤醒 和 动态ALC和深度降噪,自学习，事件检测算法不能同时使用
 #if USE_PWK && (USE_ALC_AUTO_SWITCH_MODULE || USE_NN_DENOISE || USE_CWSL || USE_SED_CRY || USE_SED_SNORE)
 #error "can't be toghter pwk\n"
@@ -583,11 +647,8 @@ chipintelli提供的部分开发板和模组，可以通过下面的宏选择，
 #if AUDIO_COMPRESS_OPUS_ENABLE && NET_AUDIO_PLAY_BY_MP3 && USE_CWSL
 #error  "opus compress and mp3 play not support cwsl at the same time"
 #endif
-#if NET_AUDIO_PLAY_BY_OPUS && AUDIO_COMPRESS_OPUS_ENABLE
-#error  "opus play and opus record not support at the same time"
-#endif
-#if AUDIO_COMPRESS_SPEEX_ENABLE && NET_AUDIO_PLAY_BY_OPUS
-#error  "speex compress and opus play not support at the same time"
+#if (NET_AUDIO_PLAY_BY_MP3)&&(USE_NN_DOA || USE_GCC_DOA) && AUDIO_COMPRESS_OPUS_ENABLE
+#error  "mp3 play and dual mic alg and opus compress not support at the same time"
 #endif
 #if USE_EXTERNAL_CRYSTAL_OSC != 1
 #error  "aiot application must be USE_EXTERNAL_CRYSTAL_OSC  = 1"

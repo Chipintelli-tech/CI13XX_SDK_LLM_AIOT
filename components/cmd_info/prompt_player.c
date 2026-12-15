@@ -52,6 +52,7 @@ typedef struct prompt_player_st
     #endif
     
     uint32_t combination_list[MAX_COMBINATION_COUNT];
+    uint32_t combination_size_list[MAX_COMBINATION_COUNT];   /* 与 combination_list 一一对应的 voice 文件大小 */
 }prompt_player_t;
 
 
@@ -156,7 +157,7 @@ static int prompt_play_inner(voice_play_info_t *p_voice_play_info, bool from_cal
     {
         if (combination_number <= MAX_COMBINATION_COUNT)
         {
-            if(get_voice_addr_by_id(voice_id_buffer, prompt_player.combination_list, combination_number) != 0)
+            if(get_voice_addr_by_id(voice_id_buffer, prompt_player.combination_list, combination_number, prompt_player.combination_size_list) != 0)
             {
                 pop_from_play_queue();
                 return 1;
@@ -165,7 +166,10 @@ static int prompt_play_inner(voice_play_info_t *p_voice_play_info, bool from_cal
             prompt_player.combination_index = 0;
 
 			#if SIMPLE_AUDIO_PLAYER_ENABLE
-			sap_play(prompt_player.combination_list[prompt_player.combination_index++], combination_callback);
+			{
+				uint32_t idx = prompt_player.combination_index++;
+				sap_play(prompt_player.combination_list[idx], prompt_player.combination_size_list[idx], combination_callback);
+			}
 			#else
             pause_audio_play_prompt(prompt_player.combination_list[prompt_player.combination_index++], 1, combination_callback);
 			#endif
@@ -243,7 +247,10 @@ static void combination_callback(int32_t play_cb_state)
     {
 		//播放下一个组合播报音
 		#if SIMPLE_AUDIO_PLAYER_ENABLE
-		sap_play(prompt_player.combination_list[prompt_player.combination_index++], combination_callback);
+		{
+			uint32_t idx = prompt_player.combination_index++;
+			sap_play(prompt_player.combination_list[idx], prompt_player.combination_size_list[idx], combination_callback);
+		}
 		#else
 		pause_audio_play_prompt(prompt_player.combination_list[prompt_player.combination_index++], 1, combination_callback);
 		#endif
@@ -280,7 +287,7 @@ uint32_t prompt_play_by_cmd_handle(
     play_done_callback_t play_done_callback,
     bool preemptive)
 {
-#if !AUDIO_PLAYER_ENABLE && !NET_AUDIO_PLAY_BY_OPUS
+#if !USE_AUDIO_PLAYER_FMT
     if (play_done_callback)
     {
         cmd_handle = (select_index == -2) ? NULL : cmd_handle;
@@ -441,7 +448,7 @@ uint32_t prompt_play_by_cmd_handle_v1(
     play_done_callback_t play_done_callback,
     bool preemptive)
 {
-#if !AUDIO_PLAYER_ENABLE && !NET_AUDIO_PLAY_BY_OPUS
+#if !USE_AUDIO_PLAYER_FMT
     if (play_done_callback)
     {
         cmd_handle = (select_index == -2) ? NULL : cmd_handle;
@@ -624,7 +631,7 @@ uint32_t prompt_play_by_multi_cmd_id(prompt_play_info_t *p_play_info, int number
         uint8_t combination_number = cmd_info_get_voice_index(start_index, end_index, select_index, voice_id_buffer, MAX_COMBINATION_COUNT);
         if (prompt_player.combination_number + combination_number <= MAX_COMBINATION_COUNT)
         {
-            get_voice_addr_by_id(voice_id_buffer, &prompt_player.combination_list[prompt_player.combination_number], combination_number);
+            get_voice_addr_by_id(voice_id_buffer, &prompt_player.combination_list[prompt_player.combination_number], combination_number, &prompt_player.combination_size_list[prompt_player.combination_number]);
             prompt_player.combination_number += combination_number;
         }
     }
@@ -646,7 +653,10 @@ uint32_t prompt_play_by_multi_cmd_id(prompt_play_info_t *p_play_info, int number
     pause_asr(1, 1);
     #endif
 	#if SIMPLE_AUDIO_PLAYER_ENABLE
-	sap_play(prompt_player.combination_list[prompt_player.combination_index++], combination_callback);
+	{
+		uint32_t idx = prompt_player.combination_index++;
+		sap_play(prompt_player.combination_list[idx], prompt_player.combination_size_list[idx], combination_callback);
+	}
 	#else
     pause_audio_play_prompt(prompt_player.combination_list[prompt_player.combination_index++], 1, combination_callback);
 	#endif

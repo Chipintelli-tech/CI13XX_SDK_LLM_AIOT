@@ -24,8 +24,8 @@
 
 // SDK VER
 #define SDK_VERSION                    3
-#define SDK_SUBVERSION                 1
-#define SDK_REVISION                   12
+#define SDK_SUBVERSION                 2
+#define SDK_REVISION                   15
 #define SDK_PUB_TYPE                   "Beta" //"Release"
 #define SDK_TYPE                       "LLM_AIOT"
 
@@ -91,6 +91,12 @@
 #define VOLUME_DEFAULT                  5       //voice play default volume level
 #endif
 
+#ifndef SET_MAX_VOLUME
+#define SET_MAX_VOLUME                  75
+#endif
+#ifndef SET_MIN_VOLUME
+#define SET_MIN_VOLUME                  10
+#endif
 // customer Ver (user define)
 #ifndef USER_VERSION_MAIN_NO
 #define USER_VERSION_MAIN_NO            1
@@ -587,6 +593,14 @@
 
 //系统参数同步
 #define BNPU_HOST_PARAM_SYNC_MAGIC   0x5a5aa5a5   //bnpu和host参数设置完成同步
+/**************************** flash写保护 config *****************************/
+/*flash写保护方式:
+  0-固定保护flash前256K[0,256K)，其余区域可写(CMP=0+TB=1+BP=3)；
+  1-按NV分区自适应保护，且flash容量需与NV区域匹配，不匹配时回退固定保护*/
+#ifndef FLASH_PROTECT_ADAPTIVE_EN
+#define FLASH_PROTECT_ADAPTIVE_EN           1
+#endif
+
 /***************************** flash加密 config ******************************/
 /*flash防拷贝加密 */
 #ifndef COPYRIGHT_VERIFICATION
@@ -610,8 +624,8 @@
 #define I2C_PROTOCOL_SPEED            (100)              /*IIC传输速度*/
 #endif
 
-#ifndef AUDIO_PLAYER_ENABLE
-#define AUDIO_PLAYER_ENABLE                 0 //是否启用音频播放器   =1是 =0否
+#ifndef USE_AUDIO_PLAYER_FMT
+#define USE_AUDIO_PLAYER_FMT                 0 //是否启用音频播放器   =1是 =0否
 #endif
 #ifndef SAP_SOURCE_DATA_BUF_SIZE
 #define SAP_SOURCE_DATA_BUF_SIZE            160 //MP3解码buf大小   
@@ -907,8 +921,8 @@
 #define IIS0_BUF_NUM_RATIO                  1
 #endif
 
-//IIS0 当前采样率BUF长度与16khz采样率的数据长度比值,当采样率不为16K时\
-目前自动调用ci_alg_common_api.c中的升降采样接口，目前只支持整数倍升降采样
+/*IIS0 当前采样率BUF长度与16khz采样率的数据长度比值,当采样率不为16K时
+目前自动调用ci_alg_common_api.c中的升降采样接口，目前只支持整数倍升降采样*/
 #if (IIS0_SAMPLE_RATE > 16000)
 #define IIS0_BUF_NUM_RATIO                  IIS0_SAMPLE_RATE/16000
 #define UP_DOWN_FLAG                        1                             //0-不升降采样 1-升采样 2-降采样
@@ -951,10 +965,6 @@
 #ifndef NET_AUDIO_G722_FRAME_SIZE
 #define NET_AUDIO_G722_FRAME_SIZE                    (320)
 #endif
-
-
-#define OTA_STA_UPDATE              0xFC                  //不可修改
-#define OTA_STA_FINISH              0xF0                  //不可修改
 
 #define UPLOAD_PCM_DATA_ENABLE                            0             //上传音频裸数据不带协议-调试使用 1-使能 0-关闭(默认)
 #if UPLOAD_PCM_DATA_ENABLE

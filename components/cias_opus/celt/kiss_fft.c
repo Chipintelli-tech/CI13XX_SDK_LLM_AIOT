@@ -28,7 +28,7 @@
 
 /* This code is originally from Mark Borgerding's KISS-FFT but has been
    heavily modified to better suit Opus */
-#include "user_config.h"
+
 #ifndef SKIP_CONFIG_H
 #  ifdef HAVE_CONFIG_H
 #    include "config.h"
@@ -327,7 +327,7 @@ void compute_bitrev_table(
    const int p=*factors++; /* the radix  */
    const int m=*factors++; /* stage's fft length/p */
 
-    /*mprintf ("fft %d %d %d %d %d %d\n", p*m, m, p, s2, fstride*in_stride, N);*/
+    /*printf ("fft %d %d %d %d %d %d\n", p*m, m, p, s2, fstride*in_stride, N);*/
    if (m==1)
    {
       int j;

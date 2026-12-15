@@ -349,7 +349,7 @@ void board_clk_source_set(void)
  */
 const cm_codec_hw_info_t host_mic_hw_info = 
 {
-    #if AUDIO_PLAYER_ENABLE
+    #if USE_AUDIO_PLAYER_FMT
     .IICx = IIC_NULL,
     .output_iis.IISx = IIS1,
     .output_iis.iis_mode_sel = IIS_MASTER,//IIS_SLAVE,//IIS_MASTER,

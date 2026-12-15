@@ -24,7 +24,7 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "user_config.h"
+
 #if defined(HAVE_CONFIG_H)
 # include "config.h"
 #endif
@@ -32,6 +32,7 @@
 #include "arch.h"
 #include "entenc.h"
 #include "mfrngcod.h"
+
 /*A range encoder.
   See entdec.c and the references for implementation details \cite{Mar79,MNW98}.
 

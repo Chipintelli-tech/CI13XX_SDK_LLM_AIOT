@@ -19,6 +19,7 @@
 #include "user_config.h"
 #include "system_msg_deal.h"
 #include "ci_flash_data_info.h"
+#include "flash_manage_outside_port.h"
 #if SIMPLE_AUDIO_PLAYER_ENABLE
 #include "simple_audio_player.h"
 #include "player_data_fetcher.h"
@@ -34,38 +35,48 @@
 #endif
 #if USE_NN_VAD
 #include "temporal_vad_api.h"
-extern tvad_config_t nn_vad_config;
+extern nn_vad_config_t nn_vad_config;
+#endif
+#if USE_AEC_MODULE
+#include "ci_adapt_aec.h"
+extern aec_config_t aec_config;
 #endif
 static void play_done_callback(cmd_handle_t cmd_handle)
 {
 }
 extern CiasAiotRunParamTypedef gCiasAiotRunParam;
 extern CiasAiotFuncParamTypedef gCiasAiotFuncParam;
-void get_vad_end_mute_frame(int param_index)
+#if USE_NN_VAD
+/**
+ * @brief 根据灵敏度设置nn vad 最小人声DB和长时能量基础
+ * 
+ * @param sen 灵敏度;取值在0~6
+ * @param aec_inc_db aec期间base增加值;取值在0~2
+ * @return 0:失败 1：成功
+ */
+uint8_t nn_vad_set_sen(uint8_t sen,uint8_t aec_inc_db)
 {
-    switch (param_index)
+    if(sen<0 || sen>6 || aec_inc_db<0 || aec_inc_db>2)
     {
-    case 6:
-        gCiasAiotFuncParam.vad_end_mute_frame = 300 / 10;
-        break;
-    case 15:
-        gCiasAiotFuncParam.vad_end_mute_frame = 400 / 10;
-        break;
-    case 20:
-        gCiasAiotFuncParam.vad_end_mute_frame = 500 / 10;
-        break;
-    case 50:
-        gCiasAiotFuncParam.vad_end_mute_frame = 1000 / 10;
-        break;
-    case 80:
-        gCiasAiotFuncParam.vad_end_mute_frame = 1500 / 10;
-        break;
-    case 120:
-        gCiasAiotFuncParam.vad_end_mute_frame = 2000 / 10;
-        break;
+        mprintf("invalid param nn_vad_set_sen set err, sen = %d,aec_inc_db = %d\r\n",sen,aec_inc_db);
+        return 0;
     }
+    mprintf("nn_vad_set_sen set sen = %d,aec_inc_db = %d\r\n",sen,aec_inc_db);
+    float tvad_long_base_table[7]= {5300000.0f,4050000.0f,1750000.0f,720000.0f,160000.0f,17000.0f,5000.0f};
+    float tvad_min_energy_table[7] = {1750000.0f,1300000.0f,1140000.0f,800000.0f,520000.0f,160000.0f,70000.0f};
+    float tvad_aec_inc_base_table[2][7] = 
+    {1700000.0f,550000.0f,450000.0f,280000.0f,140000.0f,33000.0f,2000.0f,
+     2600000.0f,1250000.0f,1050000.0f,580000.0f,340000.0f,73000.0f,6100.0f};
+    nn_vad_config.tvad_long_base_en = tvad_long_base_table[sen];
+    nn_vad_config.tvad_min_speech_en = tvad_min_energy_table[sen];
+    if(aec_inc_db == 0)
+    nn_vad_config.tvad_aec_long_base_offset = 0.0f;
+    else
+    nn_vad_config.tvad_aec_long_base_offset = tvad_aec_inc_base_table[aec_inc_db-1][sen];
+    return 1;
 }
 
+#endif
 void pcm_data_play_task(void)
 {
     static bool send_data_flag = false;
@@ -226,29 +237,15 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
         }
         break;
     #if USE_NN_VAD
-    case SET_VAD_SENSITIVITY: // 设置vad灵敏度(0/1/2，对应低，中，高)
-        if (pheader->len == 1)
+    case SET_VAD_SENSITIVITY: // 设置vad灵敏度(0/1/2/3/4/5/6,等级越高越灵敏),AEC期间灵敏度偏移增加DB值（0/1/2）
+        if (pheader->len == 2)
         {
             uint8_t sensitivity_val = msg_buf[msg_offset];
-            if (sensitivity_val == 2)
+            uint8_t aec_inc_db = msg_buf[msg_offset+1];
+            if(!nn_vad_set_sen(sensitivity_val,aec_inc_db))
             {
-                mprintf("set high sensitivity...\r\n");
-            }
-            else if(sensitivity_val == 1)
-            {
-                mprintf("set middle sensitivity...\r\n");
-            }
-            else if(sensitivity_val == 0)
-            {
-                mprintf("set low sensitivity...\r\n");
-            }
-            else
-            {
-                mprintf("err value to set sensitivity...\r\n");
                 goto PARSE_WIFI_MSG_ERR;
             }
-            nn_vad_config.tvad_start_sen = sensitivity_val;
-            ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_SEN_LEVEL);
         }
         else
         {
@@ -259,20 +256,21 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
         if (pheader->len == 1)
         {
             uint8_t param = msg_buf[msg_offset];
-            if (param < 18)
+            if (param < 13)
             {
-                mprintf("SET_VAD_FILTER_FRAME set = %d, error(18-35),force set 18\r\n", param);
+                mprintf("SET_VAD_FILTER_FRAME set = %d, error(13-25),force set 13\r\n", param);
+                param = 13;
             }
-            else if(param > 35)
+            else if(param > 25)
             {
-                mprintf("SET_VAD_FILTER_FRAME set = %d, error(18-35),force set 35\r\n", param);
+                mprintf("SET_VAD_FILTER_FRAME set = %d, error(13-25),force set 25\r\n", param);
+                param = 25;
             }
             else
             {
                 mprintf("SET_VAD_FILTER_FRAME set = %d\r\n", param);
             }
             nn_vad_config.tvad_valid_num = param;
-            ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_VALID_FRAME);
         }
         else
         {
@@ -283,20 +281,21 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
         if (pheader->len == 1)
         {
             uint8_t param = msg_buf[msg_offset];
-            if (param < 20)
+            if (param < 10)
             {
-                mprintf("SET_VAD_SENSITIVITY_ACTIVATE_LENTH set = %d, error(20-40),force set 20\r\n", param);
+                mprintf("SET_VAD_SENSITIVITY_ACTIVATE_LENTH set = %d, error(10-40),force set 10\r\n", param);
+                param = 10;
             }
             else if(param > 40)
             {
-                mprintf("SET_VAD_SENSITIVITY_ACTIVATE_LENTH set = %d, error(20-40),force set 40\r\n", param);
+                mprintf("SET_VAD_SENSITIVITY_ACTIVATE_LENTH set = %d, error(10-40),force set 40\r\n", param);
+                param = 40;
             }
             else
             {
                 mprintf("SET_VAD_SENSITIVITY_ACTIVATE_LENTH set = %d\r\n", param);
             }
             nn_vad_config.tvad_end_delay = param;
-            ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_END_DELAY);
         }
         else
         {
@@ -312,19 +311,20 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
             {
                 mprintf("SET_VAD_START_MAX_TIMEOUT set = %d, error(1-15),force set 1\r\n", param);
                 gCiasAiotFuncParam.vad_start_max_timeout = 1;
+                param = 1;
             }
             else if(param > 15)
             {
                 mprintf("SET_VAD_START_MAX_TIMEOUT set = %d, error(1-15),force set 15\r\n", param);
                 gCiasAiotFuncParam.vad_start_max_timeout = 15;
+                param = 15;
             }
             else
             {
                 mprintf("SET_VAD_START_MAX_TIMEOUT set = %d\r\n", param);
                 gCiasAiotFuncParam.vad_start_max_timeout = param;
             }
-            nn_vad_config.tvad_on_timeout = param*100;
-            ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_OUT_END);
+            nn_vad_config.tvad_on_timeout = param*62;
         }
         else
         {
@@ -344,7 +344,6 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
             {
                 mprintf("SET_VAD_START_MAX_TIMEOUT set = %d\r\n", param);
                 nn_vad_config.tvad_timeout_enable = (bool)param;
-                ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_OUT_END_EN);
             }
         }
         else
@@ -352,24 +351,20 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
             goto PARSE_WIFI_MSG_ERR;
         }
         break;
-    case SET_VAD_MIN_SPEECH_DB:
+    case SET_VAD_VAILD_CHECK_MODE:
         if (pheader->len == 1)
         {
             uint8_t param = msg_buf[msg_offset];
-            if (param > 50)
+            if (param != 1 && param != 2)
             {
-                mprintf("SET_VAD_MIN_SPEECH_DB set = %d, error(35-50),force set 50\r\n", param);
-            }
-            else if(param < 35)
-            {
-                 mprintf("SET_VAD_MIN_SPEECH_DB set = %d, error(35-50),force set 35\r\n", param);
+                mprintf("SET_VAD_VAILD_CHECK_MODE set = %d, error(1 or 2)\r\n", param);
+                goto PARSE_WIFI_MSG_ERR;
             }
             else
             {
-                mprintf("SET_VAD_MIN_SPEECH_DB set = %d\r\n", param);
+                mprintf("SET_VAD_VAILD_CHECK_MODE set = %d\r\n", param);
+                nn_vad_config.vad_upload_mode = param;
             }
-            nn_vad_config.tvad_min_speech_db = param;
-            ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_MIN_SPEECH);
         }
         else
         {
@@ -508,9 +503,12 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
         gCiasAiotRunParam.is_always_iis_flag = true;
         break;
     case SET_AUDIO_STOP_RECORD:
-        mprintf("set SET_AUDIO_STOP_RECORD\r\n");
-        gCiasAiotRunParam.is_always_iis_flag = false;
-        gCiasAiotRunParam.is_wake_up_flag = false;
+        if(gCiasAiotRunParam.is_always_iis_flag)
+        {
+            mprintf("set SET_AUDIO_STOP_RECORD\r\n");
+            gCiasAiotRunParam.is_always_iis_flag = false;
+            gCiasAiotRunParam.is_wake_up_flag = false;
+        }
         break;
     case VAD_START_STOP_PLAY:
         mprintf("set VAD_START_STOP_PLAY\r\n");
@@ -815,6 +813,34 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
     case CIAS_AUDIO_RST:
         dpmu_software_reset_system_config();
         break;
+#if USE_AEC_MODULE
+    case AEC_SINGLE_SCALE_SET:
+    if (pheader->len == 2)
+    {
+        uint16_t param = msg_buf[msg_offset];
+        param |= (msg_buf[msg_offset + 1] << 8);
+        aec_config.single_ratio = (float)param/100.0f;
+        mprintf("AEC_SINGLE_SCALE_SET = %d\r\n", (int32_t)(aec_config.single_ratio*100.0f));
+    }
+    else
+    {
+        goto PARSE_WIFI_MSG_ERR;
+    }
+    break;
+    case AEC_DOUBLE_SCALE_SET:
+    if (pheader->len == 2)
+    {
+        uint16_t param = msg_buf[msg_offset];
+        param |= (msg_buf[msg_offset + 1] << 8);
+        aec_config.double_ratio = (float)param/100.0f;
+        mprintf("AEC_DOUBLE_SCALE_SET = %d\r\n", (int32_t)(aec_config.double_ratio*100.0f));
+    }
+    else
+    {
+        goto PARSE_WIFI_MSG_ERR;
+    }
+    break;
+#endif
     case CIAS_GET_SOFT_VER:
     {
         product_version_t fw_version;
@@ -826,9 +852,18 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
     }
 #if CI_OTA_ENABLE 
     case CIAS_OTA_START:
-        mprintf("enter OTA MODE !!!\r\n");
-        write_ota_mcu_status(0x05);
-		dpmu_software_reset_system_config();
+        /*OTA固件只做解保护, 应用侧需在复位进OTA前先解开flash写保护*/
+        if(0 == post_flash_protect(DISABLE))
+        {
+            mprintf("enter OTA MODE !!!\r\n");
+            write_ota_mcu_status(0x05);
+            vTaskDelay(pdMS_TO_TICKS(20));
+            dpmu_software_reset_system_config();
+        }
+        else
+        {
+            mprintf("release flash protect timeout,please retry\r\n");
+        }
 		break;
 #endif
 #if IIS_CHANNEL_ENG_CALC_EANBLE
@@ -929,6 +964,8 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
     case CWSL_UART_REGISTRATION_CMD:  /*学习命令词*/
     case CWSL_UART_EXIT_REGISTRATION: /*退出学习*/
     case CWSL_UART_DELETE_WAKE:       /*删除唤醒词*/
+    case CWSL_UART_DELETE_WAKE_1:     /*删除唤醒词一*/
+    case CWSL_UART_DELETE_WAKE_2:     /*删除唤醒词二*/
     case CWSL_UART_DELETE_CMD:        /*删除命令词*/
         mprintf("CWSL_UART_REGISTRATION %X\r\n", wifi_cmd);
         if(get_wakeup_state() != SYS_STATE_WAKEUP)
@@ -945,16 +982,18 @@ int32_t aiot_wifi_msg_callback(const uint8_t *msg_buf)
         }
         ciss_set(CI_SS_START_SLEEP_PROCESS, 0);
         cwsl_app_process_asr_msg(NULL, NULL, wifi_cmd);
+        if (wifi_cmd == CWSL_UART_REGISTRATION_WAKE || wifi_cmd == CWSL_UART_REGISTRATION_CMD)
+            return 0;
         break;
     #endif
     case SET_FORCE_VAD_END:
-    mprintf("==SET_FORCE_VAD_END\r\n");
-    if(gCiasAiotRunParam.is_vad_on_flag)
-    {
-        gCiasAiotRunParam.is_vad_on_flag = false;
-        cias_aiot_vad_end_handle(0x0);
-    }
-    break;
+        mprintf("==SET_FORCE_VAD_END\r\n");
+        if(gCiasAiotRunParam.is_vad_on_flag)
+        {
+            gCiasAiotRunParam.is_vad_on_flag = false;
+            cias_aiot_vad_end_handle(0x0);
+        }
+        break;
     default:
         goto PARSE_WIFI_MSG_ERR;
         break;

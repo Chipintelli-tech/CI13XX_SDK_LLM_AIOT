@@ -84,7 +84,7 @@ static OPUS_INLINE void opus_free (void *ptr)
 #endif
 
 /*#ifdef __GNUC__
-#pragma GCC poison mprintf sprintf
+#pragma GCC poison printf sprintf
 #pragma GCC poison malloc free realloc calloc
 #endif*/
 

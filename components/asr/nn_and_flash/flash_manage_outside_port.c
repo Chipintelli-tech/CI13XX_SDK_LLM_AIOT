@@ -13,6 +13,7 @@
 #include "ci130x_core_misc.h"
 #include "status_share.h"
 #include "romlib_runtime.h"
+#include "ci130x_spiflash.h"
 
 
 #define FMO_CI_ASSERT(x,msg)                                                                                                    \
@@ -213,6 +214,43 @@ int32_t post_spic_read_unique_id(uint8_t* unique_id)
     give_flash_sem();
     return RETURN_OK;
 }
+
+
+#if CI_OTA_ENABLE
+#define FLASH_PROTECT_WAIT_TIMEOUT_MS   (3000)
+#define FLASH_PROTECT_POLL_INTERVAL_MS  (10)
+
+/**
+ * @brief 请求修改flash写保护，并等待执行完成
+ *
+ * @param cmd ENABLE使能写保护，DISABLE解除写保护
+ * @return 0成功，-1请求超时
+ */
+int32_t post_flash_protect(uint32_t cmd)
+{
+    wait_flash_sem();
+    ciss_set(CI_SS_OTA_FLASH_PROTECT_DONE, 0);
+
+    uint32_t para[2];
+    para[0] = post_flash_protect_ept_num;
+    para[1] = cmd;
+    flash_manage_ept_cal_serve_rpmsg((char*)para, sizeof(para));
+
+    int32_t ret = -1;
+    for(uint32_t waited_ms = 0; waited_ms < FLASH_PROTECT_WAIT_TIMEOUT_MS; waited_ms += FLASH_PROTECT_POLL_INTERVAL_MS)
+    {
+        if(1 == ciss_get(CI_SS_OTA_FLASH_PROTECT_DONE))
+        {
+            ret = 0;
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(FLASH_PROTECT_POLL_INTERVAL_MS));
+    }
+
+    give_flash_sem();
+    return ret;
+}
+#endif
 
 
 void flash_manage_outside_port_init(void)

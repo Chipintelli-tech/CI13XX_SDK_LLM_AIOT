@@ -90,6 +90,10 @@ bool wifi_net_state_check(void)
 void asr_wakeup_on_handle(void)
 {
     gCiasAiotRunParam.is_wake_up_flag = true;
+    #if NN_VAD_DEAL_WAKED_ENABLE
+    ciss_set(CI_SS_VOX_VAD_STATE, CI_SS_VAD_IDLE);
+    ciss_set(CI_SS_VOX_VAD_FORCE_END, 0);
+    #endif
     cias_send_cmd(WAKE_UP, DEF_FILL);
 }
 // 退出唤醒
@@ -121,7 +125,7 @@ void vad_state_handle_task(void *p_arg)
             continue;
         }
 #endif
-#if WEAK_VAD_ENABLE
+#if NN_VAD_DEAL_WAKED_ENABLE
         if (!gCiasAiotRunParam.is_vad_on_flag)
         {
             if (!gCiasAiotRunParam.is_wake_up_flag)

@@ -2,6 +2,7 @@
 
 #include "command_info.h"
 #include "voice_module_uart_protocol.h"
+#include "voice_module_uart_protocol_g3.h"
 #include "i2c_protocol_module.h"
 #include "ci130x_core_misc.h"
 #include "baudrate_calibrate.h"
@@ -20,6 +21,8 @@ __WEAK void sys_power_on_hook(void)
     #if (UART_PROTOCOL_VER == 1)
     #elif (UART_PROTOCOL_VER == 2)
     vmup_send_notify(VMUP_MSG_DATA_NOTIFY_POWERON);
+    #elif (UART_PROTOCOL_VER == 3)
+    udf_send_notify(UDF_MSG_DATA_NOTIFY_POWERON);
     #endif
     #endif
 }
@@ -37,6 +40,8 @@ __WEAK void sys_weakup_hook(void)
     #if (UART_PROTOCOL_VER == 1)
     #elif (UART_PROTOCOL_VER == 2)
     vmup_send_notify(VMUP_MSG_DATA_NOTIFY_WAKEUPENTER);
+    #elif (UART_PROTOCOL_VER == 3)
+    udf_send_notify(UDF_MSG_DATA_NOTIFY_WAKEUPENTER);
     #endif
     #endif
 }
@@ -55,6 +60,8 @@ __WEAK void sys_sleep_hook(void)
     uart_send_exit_wakeup();
     #elif (UART_PROTOCOL_VER == 2)
     vmup_send_notify(VMUP_MSG_DATA_NOTIFY_WAKEUPEXIT);
+    #elif (UART_PROTOCOL_VER == 3)
+    udf_send_notify(UDF_MSG_DATA_NOTIFY_WAKEUPEXIT);
     #endif
     #endif
     
@@ -77,6 +84,8 @@ __WEAK void sys_asr_result_hook(cmd_handle_t cmd_handle, uint8_t asr_score)
     uart_send_AsrResult(cmd_info_get_command_id(cmd_handle),asr_score);
     #elif (UART_PROTOCOL_VER == 2)
     vmup_send_asr_result_cmd(cmd_handle, asr_score);
+    #elif (UART_PROTOCOL_VER == 3)
+    udf_send_asr_result_cmd(cmd_handle, asr_score);
     #endif
     #endif
     

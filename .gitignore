@@ -29,8 +29,14 @@ user_code.bin
 user_file.bin
 projects/*/firmware/*.bin
 \[0\]code.bin
+components/bnpu_core_alg_pro/lds/ci130x_asr_alg_bnpu.lds
+utils/common.lds
+projects/*/lds/ci130x_asr_alg_mcu.lds
 
 /.metadata/
 projects/*/firmware/voice/voice.bin
 projects/*/project_file/build
-
+projects/*/config.a
+projects/*/ci130x_asr_alg_bnpu.a
+projects/*/firmware/ota_code/*.bin
+components/ota/project_file/build

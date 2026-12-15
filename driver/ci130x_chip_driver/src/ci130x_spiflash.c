@@ -19,6 +19,10 @@
 #include "platform_config.h"
 #include "romlib_runtime.h"
 #include "ci_log.h"
+#include "ci_flash_data_info.h"
+
+/*bootloader把分区表放在该RAM地址，写保护按其中的NV区域设置*/
+#define BOOT_PARAMETER_ADDR     (0x1FF50A00)
 
 #define SPIC_CLK                    (get_apb_clk()) //60000000
 #define SPIC_MS                     (SPIC_CLK / 1000)
@@ -44,6 +48,9 @@ uint8_t spi_flash_drv0_drv1 = 1;     /*!< FLASH驱动能力，0：25%，1：50%�
 
 uint8_t spic_cmd_quad_flag = 0;
 uint8_t spic_data_quad_flag = 0;
+static uint8_t flash_protect_bp = 3;    /*!< 写保护档位：1~5，顶部不保护区64K~1M(8M颗粒为128K~2M)，默认3 */
+static uint32_t flash_protect_keep;     /*!< 选档得到的顶部不保护区大小，供MCU还原保护区间 */
+static uint32_t flash_protect_status;   /*!< 回读的SR1/SR2/SR3组合值：SR1<<16 | SR2<<8 | SR3 */
 
 /**
  * @brief SPI保护类型定义
@@ -242,27 +249,23 @@ static int32_t spic_check_busy(spic_base_t spic,int32_t timeout)
  * @param spic spiflash控制器组
  * @param reg1 状态寄存器1的值
  * @param reg2 状态寄存器2的值
+ * @param reg3 状态寄存器3(部分型号为配置寄存器)的值
+ * @param write_reg3 1=写SR3, 0=跳过(调用方确认SR3无变化, 避免把读到的保留位原样写回)
  *
  * @retval RETURN_OK
  * @retval RETURN_ERR
  */
-static int32_t spic_write_status_register(spic_base_t spic,char reg1,char reg2,char reg3)
+static int32_t spic_write_status_register(spic_base_t spic,uint8_t reg1,uint8_t reg2,uint8_t reg3,uint8_t write_reg3)
 {
-    uint8_t temp[3] = {0};
-    if(spic_send_cmd(spic, SPIC_CMD_CODE_WRITE_ENABLE))
-    {
-        return RETURN_ERR;
-    }
-    temp[0] = reg1;
-    temp[1] = reg2;
-    temp[2] = reg3;
+    uint8_t value[2] = {reg1, reg2};
+    uint8_t check = 0;
     spic_base_config_t spic_base_config = {0};
+    /*数据模式和命令模式相同*/
     spic_base_config.cmd_md = spic_cmd_quad_flag;
+    spic_base_config.data_md = spic_cmd_quad_flag;
+
+    /*GD25Q80E/16E、PY25Q80HB等型号01h可带2字节一次写SR1+SR2*/
     spic_base_config.cmd0 = SPIC_CMD_CODE_WRSTATUSREG;
-    if(spic_write_by_cpu(spic,&spic_base_config,temp,2))
-    {
-        return RETURN_ERR;
-    }
     if(RETURN_ERR == spic_check_busy(spic,OTHER_TIMR * SPIC_MS))
     {
         return RETURN_ERR;
@@ -271,8 +274,7 @@ static int32_t spic_write_status_register(spic_base_t spic,char reg1,char reg2,c
     {
         return RETURN_ERR;
     }
-    spic_base_config.cmd0 = SPIC_CMD_CODE_WRSTATUSREG2;
-    if(spic_write_by_cpu(spic,&spic_base_config,&temp[1],1))
+    if(spic_write_by_cpu(spic,&spic_base_config,value,2))
     {
         return RETURN_ERR;
     }
@@ -280,14 +282,66 @@ static int32_t spic_write_status_register(spic_base_t spic,char reg1,char reg2,c
     {
         return RETURN_ERR;
     }
-    if(spic_send_cmd(spic, SPIC_CMD_CODE_WRITE_ENABLE))
+
+    /*回读SR1判断BP是否写入；部分型号01h只收1字节，双字节写会被整条丢弃，需用单字节补写*/
+    if(RETURN_ERR == spic_read_status_register(spic,SPIC_CMD_CODE_READSTATUSREG1,&check))
     {
         return RETURN_ERR;
     }
-    spic_base_config.cmd0 = SPIC_CMD_CODE_WRSTATUSREG3;
-    if(spic_write_by_cpu(spic,&spic_base_config,&temp[2],1))
+    if(check != reg1)
+    {
+        if(spic_send_cmd(spic, SPIC_CMD_CODE_WRITE_ENABLE))
+        {
+            return RETURN_ERR;
+        }
+        if(spic_write_by_cpu(spic,&spic_base_config,&reg1,1))
+        {
+            return RETURN_ERR;
+        }
+        if(RETURN_ERR == spic_check_busy(spic,OTHER_TIMR * SPIC_MS))
+        {
+            return RETURN_ERR;
+        }
+    }
+
+    /*回读SR2判断第2字节是否生效；GD25Q32E、P25Q32H、ZBIT等型号01h只收1字节，需用31h补写*/
+    if(RETURN_ERR == spic_read_status_register(spic,SPIC_CMD_CODE_READSTATUSREG2,&check))
     {
         return RETURN_ERR;
+    }
+    if(check != reg2)
+    {
+        if(spic_send_cmd(spic, SPIC_CMD_CODE_WRITE_ENABLE))
+        {
+            return RETURN_ERR;
+        }
+        spic_base_config.cmd0 = SPIC_CMD_CODE_WRSTATUSREG2;
+        if(spic_write_by_cpu(spic,&spic_base_config,&reg2,1))
+        {
+            return RETURN_ERR;
+        }
+        if(RETURN_ERR == spic_check_busy(spic,OTHER_TIMR * SPIC_MS))
+        {
+            return RETURN_ERR;
+        }
+    }
+
+    /*11h在GD/ZBIT为SR3，在PUYA为配置寄存器(驱动能力)，无该寄存器的型号忽略此命令*/
+    if(write_reg3)
+    {
+        if(spic_send_cmd(spic, SPIC_CMD_CODE_WRITE_ENABLE))
+        {
+            return RETURN_ERR;
+        }
+        spic_base_config.cmd0 = SPIC_CMD_CODE_WRSTATUSREG3;
+        if(spic_write_by_cpu(spic,&spic_base_config,&reg3,1))
+        {
+            return RETURN_ERR;
+        }
+        if(RETURN_ERR == spic_check_busy(spic,OTHER_TIMR * SPIC_MS))
+        {
+            return RETURN_ERR;
+        }
     }
     return RETURN_OK;
 }
@@ -331,7 +385,9 @@ int32_t spic_read_jedec_id(spic_base_t spic,uint8_t* jedec)
     {
         return RETURN_ERR;
     }
-    jedec[0] = temp[3];
+    /*控制器≤8字节读取路径的FIFO字节排布为[s0,s2,s1,s3]，中间两字节互换。
+      手册规定9Fh按[厂商,类型,容量]输出，故temp中为[厂商,容量,类型]，这里还原成规范顺序 */
+    jedec[0] = temp[0];
     jedec[1] = temp[2];
     jedec[2] = temp[1];
     return RETURN_OK;
@@ -364,10 +420,12 @@ int32_t spic_quad_mode(spic_base_t spic)
         return RETURN_ERR;
     }
     reg3 = status;
+    /*QE位于SR2 bit1，置1后IO2/IO3作为四线数据口*/
     if(0 == (reg2 & (0x1 << 1)))
     {
         reg2 |= (0x1 << 1);
-        if(RETURN_ERR == spic_write_status_register(spic,reg1,reg2,reg3))
+        /*只改SR2, SR3原样保留, 不重复写入*/
+        if(RETURN_ERR == spic_write_status_register(spic,reg1,reg2,reg3,0))
         {
             return RETURN_ERR;
         }
@@ -455,8 +513,35 @@ int32_t spic_reset(spic_base_t spic)
     return RETURN_OK;
 }
 
+static int32_t spic_protect_range(spic_base_t spic, uint32_t nv_size);
+
+/**
+ * @brief 固定保护flash前256K，其余区域可写
+ *
+ * CMP=0、TB=1、BP=3：保护区间为[0,256K)，与自适应模式的顶部不保护区相反。
+ * 同时记录顶部可写窗口大小，供MCU还原保护区间。
+ *
+ * @param reg1 SR1待写入值
+ * @param reg2 SR2待写入值
+ */
+static void spic_protect_front_256k(uint8_t *reg1, uint8_t *reg2)
+{
+    const partition_table_t *pt = (const partition_table_t *)BOOT_PARAMETER_ADDR;
+    uint32_t capacity = pt->nv_data_offset + pt->nv_data_size;
+
+    flash_protect_bp = 3;
+    flash_protect_keep = (capacity > (256 * 1024)) ? (capacity - (256 * 1024)) : 0;
+    *reg1 &= ~(0x1F << 2);   //清BP4~BP0及ZB的SEC/TB
+    *reg1 |= (0x3 << 2);     //BP=3
+    *reg1 |= (0x1 << 5);     //TB=1，保护区间从最低地址开始
+    *reg2 &= ~(0x1 << 6);    //CMP=0
+}
+
 /**
  * @brief SPIflash保护设置
+ *
+ * 使能保护时按分区表确定的NV大小选档位；容量不匹配或选档失败时
+ * 回退固定保护前256K。关闭宏FLASH_PROTECT_ADAPTIVE_EN时直接使用固定保护
  *
  * @param spic spiflash控制器
  * @param cmd 保护开关
@@ -466,44 +551,37 @@ int32_t spic_reset(spic_base_t spic)
  */
 int32_t spic_protect(spic_base_t spic,FunctionalState cmd)
 {
-    uint8_t status_reg;
-    int32_t reg1 = 0,reg2 = 0,reg3 = 0,srp1 = 0,srp0 = 0,ret = 0;
+    uint8_t reg1 = 0,reg2 = 0,reg3 = 0;
     volatile spic_status_protect_t status = SPIC_RESV;
     if(RETURN_ERR == spic_read_status_register(spic,
-                                               SPIC_CMD_CODE_READSTATUSREG1,&status_reg))
+                                               SPIC_CMD_CODE_READSTATUSREG1,&reg1))
     {
         return RETURN_ERR;
     }
-    reg1 = status_reg;
-
     if(RETURN_ERR == spic_read_status_register(spic,
-                                               SPIC_CMD_CODE_READSTATUSREG2,&status_reg))
+                                               SPIC_CMD_CODE_READSTATUSREG2,&reg2))
     {
         return RETURN_ERR;
     }
-    reg2 = status_reg;
-
     if(RETURN_ERR == spic_read_status_register(spic,
-                                               SPIC_CMD_CODE_READSTATUSREG3,&status_reg))
+                                               SPIC_CMD_CODE_READSTATUSREG3,&reg3))
     {
         return RETURN_ERR;
     }
-    reg3 = status_reg;
+    /*写入前的原值: 判断是否需要写, 以及SR3是否变化*/
+    uint8_t org1 = reg1,org2 = reg2,org3 = reg3;
 
-    srp0 = (reg1 &(1 << 7))?1:0;
-    srp1 = (reg2 &(1 << 0))?1:0;
-    status =(spic_status_protect_t)((srp1 << 1) | (srp0 << 0));
+    /*SRP0在SR1 bit7，SRP1在SR2 bit0，XT25F16F/XT25F32F与该布局一致*/
+    status =(spic_status_protect_t)((((reg2 >> 0) & 0x1) << 1) | (((reg1 >> 7) & 0x1) << 0));
 
     switch (status)
     {
         case SPIC_SOFTWAREPROTECTION:
-            ret=0;/*可以正常写，必须发写使能后*/
-            break;
+            break;/*可以正常写，必须发写使能后*/
         case SPIC_HARDWAREPROTECTION:
-            ret=1;/*硬件保护控制，如果/WP 引脚为低电平，不能写*/
-            break;
+            break;/*硬件保护控制，如果/WP 引脚为低电平，不能写*/
         case SPIC_POWERSUPPLYLOCK_DOWN:
-            ret=2;/*直到下一个 power-down power-up时序后，才能被写*/
+            /*直到下一个 power-down power-up时序后，才能被写*/
             if(RETURN_ERR == spic_powerdown(spic))
             {
                 return RETURN_ERR;
@@ -514,30 +592,58 @@ int32_t spic_protect(spic_base_t spic,FunctionalState cmd)
             }
             break;
         case SPIC_ONETIMEPROGRAM:
-            ret=3;/*一次性编程保护，不能再写*/
-            return ret;
+            return RETURN_ERR;/*一次性编程保护，不能再写*/
         default:
-            ret=0XFF;
             break;
     }
     if(cmd != ENABLE)
     {
-          reg1 &= ~(0x7 << 2);//block protec disable
-          reg1 &= ~(0x1 << 5);//Top/Bottom Block protect disbale
-          reg1 &= ~(0x1 << 6);//Sector /SEC
-          reg2 &= ~(0x1 << 6);//CMP =0
-          reg2 &= ~(0x7 << 3);//BP2,BP1,BP0
+          reg1 &= ~(0x1F << 2);//清BP4~BP0；ZB对应SEC/TB/BP2~BP0
+          reg2 &= ~(0x1 << 6);//CMP=0
+          reg2 &= ~(0x7 << 3);//LB3,LB2,LB1
     }
     else
     {
-          reg1 &= ~(0x1F << 2);
-          reg1 |= (0x3 << 2);//保护后256K以外内容
-          reg2 |= (0x1 << 6);//CMP = 1
+#if FLASH_PROTECT_ADAPTIVE_EN
+          /*BP在SR1 bit6~2：XTX为BP4~BP0，ZB为BP2~BP0(bit6/bit5是SEC/TB)。
+            档位最大5(8M颗粒对应2M)，只占bit4~2，SEC/TB保持0，两种布局可共用一次写入*/
+          const partition_table_t *pt = (const partition_table_t *)BOOT_PARAMETER_ADDR;
+          /*NV分区已由boot校验，这里按NV大小选顶部不保护区档位；
+            容量不匹配或选档失败时回退固定保护前256K*/
+          if(RETURN_OK == spic_protect_range(spic, pt->nv_data_size))
+          {
+              reg1 &= ~(0x1F << 2);   //清BP4~BP0及TB
+              reg1 |= (flash_protect_bp << 2);
+              reg2 |= (0x1 << 6);     //CMP=1，BP窗口反转为顶部不保护区
+          }
+          else
+          {
+              mprintf("flash protect: nv area not match, protect first 256K\n");
+              spic_protect_front_256k(&reg1, &reg2);
+          }
+#else
+          spic_protect_front_256k(&reg1, &reg2);
+#endif
     }
-    reg3 &= ~(0x3 << 5);
+    /*SRP0(SR1 bit7)只锁状态寄存器本身: 掉电打断SR写入时可能被写脏(实测掉电测试后由0变1),
+      置1后软复位(flash不掉电)再解保护会失效, 所以每次都清掉;
+      SRP1(SR2 bit0)与SRP0组合为(1,1)时是一次性永久保护(datasheet: One-Time Program),
+      SR将永久不可写, 因此同样每次清0, 不能把读到的值原样写回;
+      冷启动后芯片允许写SR, 已被锁住时写入被忽略, 无副作用*/
+    reg1 &= ~(0x1 << 7);
+    reg2 &= ~(0x1 << 0);
+    reg3 &= ~(0x3 << 5);        //DRV1/DRV0位于SR3 bit6/5
     reg3 |= (spi_flash_drv0_drv1 << 5);
 
-    if(RETURN_ERR == spic_write_status_register(spic,reg1,reg2,reg3))
+    /*目标值与回读值一致则不写: 避免每次上电都开一个SR写入窗口,
+      掉电落在窗口内会把SR3保留位写脏(实测0x20->0xAC并累及SRP0)*/
+    if((reg1 == org1) && (reg2 == org2) && (reg3 == org3))
+    {
+        flash_protect_status = ((uint32_t)reg1 << 16) | ((uint32_t)reg2 << 8) | reg3;
+        return RETURN_OK;
+    }
+
+    if(RETURN_ERR == spic_write_status_register(spic,reg1,reg2,reg3,(reg3 != org3)))
     {
         return RETURN_ERR;
     }
@@ -545,7 +651,103 @@ int32_t spic_protect(spic_base_t spic,FunctionalState cmd)
     {
         return RETURN_ERR;
     }
-    return ret;
+
+    /*回读实际生效的状态寄存器，供flash_get_protect_status上报给MCU打印*/
+    if((RETURN_ERR == spic_read_status_register(spic,
+                                                SPIC_CMD_CODE_READSTATUSREG1,&reg1))
+       || (RETURN_ERR == spic_read_status_register(spic,
+                                                   SPIC_CMD_CODE_READSTATUSREG2,&reg2))
+       || (RETURN_ERR == spic_read_status_register(spic,
+                                                   SPIC_CMD_CODE_READSTATUSREG3,&reg3)))
+    {
+        return RETURN_ERR;
+    }
+    flash_protect_status = ((uint32_t)reg1 << 16) | ((uint32_t)reg2 << 8) | reg3;
+    return RETURN_OK;
+}
+
+/**
+ * @brief 配置写保护范围：保护[0, capacity-keep)，顶部keep大小区域保持可写
+ *
+ * 只记录档位，实际写入在spic_protect(ENABLE)中完成。
+ * CMP=1时以“顶部不保护区”为粒度：8M以下按64K步进(64K~1M)，
+ * 8MB颗粒(W25Q64JV)没有64K档，窗口取表值的2倍(128K~2M)；
+ * 容量不在1M~16M、容量与NV分区末尾不匹配或超过档位上限时返回错误，由调用者回退固定保护。
+ *   XTX的BP为BP4~BP0(SR1 bit6~2)，ZB25VQ16C的BP为BP2~BP0(SR1 bit4~2)，bit6/5为SEC/TB。
+ *
+ * @param spic spiflash控制器
+ * @param nv_size NV分区大小，决定顶部不保护区档位
+ *
+ * @retval RETURN_OK
+ * @retval RETURN_ERR
+ */
+static int32_t spic_protect_range(spic_base_t spic, uint32_t nv_size)
+{
+    uint32_t top_keep_size[] = {64 * 1024, 128 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024};
+    const partition_table_t *pt = (const partition_table_t *)BOOT_PARAMETER_ADDR;
+    uint8_t jedec[3] = {0};
+    uint32_t capacity;
+    uint8_t step;
+    uint32_t top_keep_count = sizeof(top_keep_size) / sizeof(top_keep_size[0]);
+    uint8_t bp;
+
+    /*容量以JEDEC ID[2]为准，仅支持1M~16M颗粒(0x14~0x18)，避免NV分区末尾与实际颗粒容量不一致时选错档位，
+    8M/16M只保护前512K/1M */
+    if((RETURN_ERR == spic_read_jedec_id(spic, jedec))
+       || (jedec[2] < 0x14) || (jedec[2] > 0x18) 
+       || (jedec[2] == 0x17) || (jedec[2] == 0x18))
+    {
+        return RETURN_ERR;
+    }
+    capacity = 1UL << jedec[2];
+    if((pt->nv_data_offset + pt->nv_data_size) != capacity)
+    {
+        mprintf("flash protect: capacity 0x%x, nv end 0x%x\n",
+                capacity, pt->nv_data_offset + pt->nv_data_size);
+        return RETURN_ERR;
+    }
+    step = (capacity == (8 * 1024 * 1024)) ? 2 : 1;
+
+    /*选能覆盖NV区(可写区)的最小顶部不保护区档位*/
+    for(bp = 1; bp <= top_keep_count; bp++)
+    {
+        if(nv_size <= top_keep_size[bp - 1] * step)
+        {
+            break;
+        }
+    }
+    if(bp > top_keep_count)
+    {
+        return RETURN_ERR;
+    }
+    flash_protect_keep = top_keep_size[bp - 1] * step;
+    mprintf("flash protect: nv_size 0x%x rounds up to 0x%x\n",nv_size,flash_protect_keep);
+    flash_protect_bp = bp;
+    return RETURN_OK;
+}
+
+/**
+ * @brief 获取选档得到的顶部不保护区(写保护窗口)大小
+ *
+ * 由BNPU在flash初始化选档时记录，MCU据此还原保护区间
+ *
+ * @return 顶部可写窗口大小，未选档时为0
+ */
+uint32_t flash_get_protect_window(void)
+{
+    return flash_protect_keep;
+}
+
+/**
+ * @brief 获取回读的flash状态寄存器组合值
+ *
+ * 由BNPU在设置写保护后记录，MCU通过共享状态打印实际生效的保护配置
+ *
+ * @return SR1<<16 | SR2<<8 | SR3，未执行保护设置时为0
+ */
+uint32_t flash_get_protect_status(void)
+{
+    return flash_protect_status;
 }
 
 /**
@@ -724,7 +926,8 @@ int32_t spic_security_reg_lock(spic_base_t spic,spic_security_reg_t reg)
     }
     reg3 = status;
     reg2 |= lock;
-    if(RETURN_ERR == spic_write_status_register(spic,reg1,reg2,reg3))
+    /*只改SR2, SR3原样保留, 不重复写入*/
+    if(RETURN_ERR == spic_write_status_register(spic,reg1,reg2,reg3,0))
     {
         return RETURN_ERR;
     }
@@ -928,7 +1131,10 @@ int32_t flash_clk_div_init(spic_base_t spic)
 /**
  * @brief FLASH初始化
  *
+ * 使能保护时按boot传入的分区表把NV以外区域设为只读；分区表无效时默认保护
+ *
  * @param spic spiflash控制器
+ * @param flash_protect 保护开关
  *
  * @retval RETURN_OK
  * @retval RETURN_ERR
@@ -986,16 +1192,16 @@ int32_t flash_init(spic_base_t spic, FunctionalState flash_protect)
     {
         return RETURN_ERR;
     }         
-    if(RETURN_ERR == spic_protect(spic,flash_protect))
-    {
-        return RETURN_ERR;
-    }
     init.flash_clk_div = SPIFLASH_NORMAL_WRITE_READ_CLK;
     init.flash_sel = 0;
     init.addr_size = 3;
     spic_init(spic,&init);
     // spic_clk_phase_set(spic,0,0,0,0);
     spic_clk_phase_set(spic,0,0,0,RX_NAGE_EN); //puya的快速FLASH需要调整该配置
+    if(RETURN_ERR == spic_protect(spic,flash_protect))
+    {
+        return RETURN_ERR;
+    }
     if(RETURN_ERR == spic_quad_mode(spic))
 	{
 		return RETURN_ERR;

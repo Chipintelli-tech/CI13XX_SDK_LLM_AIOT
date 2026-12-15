@@ -32,15 +32,6 @@
 #define AEC_GAIN_SCALE_6        (0.55f)
 #define AEC_GAIN_SCALE_7        (0.7f)
 
-#define AEC_GAIN_SCALE_VAD_1        (8.5f)
-#define AEC_GAIN_SCALE_VAD_2        (3.5f)
-#define AEC_GAIN_SCALE_VAD_3        (0.1f)
-#define AEC_GAIN_SCALE_VAD_4        (0.3f)
-#define AEC_GAIN_SCALE_VAD_5        (0.6f)
-#define AEC_GAIN_SCALE_VAD_6        (1.4f)
-#define AEC_GAIN_SCALE_VAD_7        (2.0f)
-
-
 #define CORR_THR_SINGLE         (1.01f)
 #define CORR_THR_DOUBLE         (1.1f)
 
@@ -127,8 +118,6 @@ typedef  struct
 	float* faiS;
 	float* faiR;
 	float* GG;
-	float* faiS_vad;
-	float* GG_vad;
 
 	//DTD
 	float* ref_pwr_avg;

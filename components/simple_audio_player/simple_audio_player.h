@@ -76,10 +76,11 @@ int sap_init(void);
 /**
  * @brief 启动播放，用于播放本地音频文件（从FLASH读取数据）。
  * @param data_addr uint32_t 用于指定音频数据在FLASH中的地址。
+ * @param data_size uint32_t 用于指定音频文件在FLASH中的真实大小(字节)，0=未知（由下层解析头确认）。
  * @param play_end_callback 播放结束的回调函数指针,因为此接口为异步接口,需要调用模块提供一个接口用于通知播放结束事件。
  * @return int 1: 成功; not 1: 失败.
 t */
-int sap_play(uint32_t data_addr, void* play_end_callback);
+int sap_play(uint32_t data_addr, uint32_t data_size, void* play_end_callback);
 
 /**
  * @brief 启动播放, 用于播放其他通信模块提供的流式音频数据.

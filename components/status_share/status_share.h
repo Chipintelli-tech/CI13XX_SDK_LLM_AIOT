@@ -27,12 +27,10 @@ typedef enum
     CI_SS_VOX_VAD_STATE,            //前端VOX vad状态 1-vad start 2-vad end
     CI_SS_VOX_VAD_CLEAR,            //清除vad数据状态重新计算
     CI_SS_VOX_VAD_FORCE_END,        //超时停止上传vad数据
-    CI_SS_NN_VAD_PARAM_SET,         //设置NN VAD参数更新标志
     CI_SS_VOX_SET_THR_VAL,          //设置vox语音阈值
 	CI_SS_NNVAD_IS_OPEN,            //开启nn vad 检测
     CI_SS_AEC_WORK_STATE,           //aec工作状态设置
 	CI_SS_NN_DENOISE_WORK_STATE,    //nn降噪工作状态
-	CI_SS_VOX_WORK_STATE,           //vox工作状态设置
     CI_SS_DOA_WORK_STATE,           //doa工作状态设置
     CI_SS_CUR_DOA_AEC_STATE,        //doa和aec当前工作  1-doa 2-aec
     CI_SS_AEC_INIT_STATE,           //AEC初始化状态
@@ -69,7 +67,6 @@ typedef enum
     CI_SS_ALC_AUTO_SWITCH_EN,        //动态ALC使能
     CI_SS_CWSL_EN,                   //自学习功能使能
     CI_SS_NN_DENOISE_EN,             //NN降噪使能
-    CI_SS_NN_VAD_EN,                 //开启NN VAD功能
     CI_SS_TRA_DENOISE_EN,            //传统降噪使能
     CI_SS_NN_DOA_EN,                 //NN DOA使能
     CI_SS_VPR_EN,                    //声纹注册使能
@@ -77,6 +74,7 @@ typedef enum
     CI_SS_SED_EN,                    //事件检测使能
     CI_SS_ASR_EN,                    //开启识别功能
     CI_SS_DUAL_ALG_IS_USED,
+    CI_SS_LEFT_REF_IS_USED,
     CI_SS_DMIC_AND_INNER_REF,
     CI_SS_DUALMIC_IS_ANY,
 	CI_SS_ASR_ROLL_FRM,              //ASR识别回退帧数
@@ -92,7 +90,7 @@ typedef enum
     CI_SS_SED_MODEL_ADDR,            //声音事件检测模型地址
     CI_SS_TTS_ACU_MODEL_ADDR,
     CI_SS_TTS_DUR_MODEL_ADDR,
-    CI_SS_GET_DOA_ANGLE,
+    CI_SS_GET_DOA_ANGLE,                //获取DOA的角度信息
     CI_SS_DNN_HOST_CFG_READY,           //DNN模块host端配置是否完成
     CI_SS_DNN_BNPU_CFG_READY,           //DNN模块BNPU端配置完成
     CI_SS_DNN_TASK_ASR_REG_EN,          //DNN识别任务注册使能
@@ -123,6 +121,9 @@ typedef enum
     CI_SS_WAKE_UP_START_INDEX_FOR_PWK,
     CI_SS_WAKE_UP_VALID_FRAME_LEN_FOR_PWK,
     CI_SS_ANY_MIC_AEC_PCM_THR_VAL,
+    CI_SS_FLASH_PROTECT_SIZE,        //flash顶部不保护区(写保护窗口)大小
+    CI_SS_OTA_FLASH_PROTECT_DONE,    //另一个核解除flash写保护完成标志
+    CI_SS_FLASH_PROTECT_SR,          //回读的SR1/SR2/SR3组合值(SR1<<16 | SR2<<8 | SR3)
     //下面的值用于统计状态ID数量，本模块内部使用，请不要修改。
     EM_STATUS_NUM,
 } status_id_t;
@@ -155,15 +156,10 @@ typedef enum
 
 typedef enum
 {
-    CI_SS_NN_VAD_PARAM_IDLE = 0,    //未修改NN VAD参数
-    CI_SS_NN_VAD_PARAM_SEN_LEVEL,   //设置NN VAD 灵敏等级
-    CI_SS_NN_VAD_PARAM_OUT_END_EN,  //设置NN VAD 超时结束使能
-    CI_SS_NN_VAD_PARAM_OUT_END,     //设置NN VAD 超时结束时间
-    CI_SS_NN_VAD_PARAM_VALID_FRAME, //设置NN VAD 有效帧数
-    CI_SS_NN_VAD_PARAM_END_DELAY,   //设置NN VAD 结束时间，后窗
-    CI_SS_NN_VAD_PARAM_MIN_SPEECH,  //设置NN VAD 最小人声能量
-    CI_SS_NN_VAD_PARAM_UPLOAD_MODE, //设置NN VAD 有效检查模式
-} ci_ss_nn_vad_param_state_t;
+    CI_SS_DMIC_AEC_DIS= 0,        //DMIC AEC内部CODEC方案未使用
+    CI_SS_DMIC_AEC_IDLE,          //DMIC AEC IDLE,当前为非AEC增益
+    CI_SS_DMIC_AEC_GIAN_SET,      //DMIC AEC SET,当前为AEC增益
+} ci_ss_dmic_aec_state_t;
 
 typedef enum
 {

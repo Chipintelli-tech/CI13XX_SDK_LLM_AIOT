@@ -25,7 +25,7 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "user_config.h"
+
 #ifdef HAVE_CONFIG_H
 #include "config.h"
 #endif
@@ -292,7 +292,7 @@ static OPUS_INLINE int interp_bits2pulses(const CELTMode *m, int start, int end,
          lo = mid;
    }
    psum = 0;
-   /*mprintf ("interp bisection gave %d\n", lo);*/
+   /*printf ("interp bisection gave %d\n", lo);*/
    done = 0;
    for (j=end;j-->start;)
    {
@@ -429,7 +429,7 @@ static OPUS_INLINE int interp_bits2pulses(const CELTMode *m, int start, int end,
       bits[j] += tmp;
       left -= tmp;
    }
-   /*for (j=0;j<end;j++)mprintf("%d ", bits[j]);mprintf("\n");*/
+   /*for (j=0;j<end;j++)printf("%d ", bits[j]);printf("\n");*/
 
    balance = 0;
    for (j=start;j<codedBands;j++)
@@ -529,7 +529,7 @@ static OPUS_INLINE int interp_bits2pulses(const CELTMode *m, int start, int end,
    return codedBands;
 }
 
-int compute_allocation(const CELTMode *m, int start, int end, const int *offsets, const int *cap, int alloc_trim, int *intensity, int *dual_stereo,
+int clt_compute_allocation(const CELTMode *m, int start, int end, const int *offsets, const int *cap, int alloc_trim, int *intensity, int *dual_stereo,
       opus_int32 total, opus_int32 *balance, int *pulses, int *ebits, int *fine_priority, int C, int LM, ec_ctx *ec, int encode, int prev, int signalBandwidth)
 {
    int lo, hi, len, j;
@@ -552,6 +552,7 @@ int compute_allocation(const CELTMode *m, int start, int end, const int *offsets
    total -= skip_rsv;
    /* Reserve bits for the intensity and dual stereo parameters. */
    intensity_rsv = dual_stereo_rsv = 0;
+#if OPUS_STEREO_ENABLE
    if (C==2)
    {
       intensity_rsv = LOG2_FRAC_TABLE[end-start];
@@ -564,6 +565,7 @@ int compute_allocation(const CELTMode *m, int start, int end, const int *offsets
          total -= dual_stereo_rsv;
       }
    }
+#endif
    ALLOC(bits1, len, int);
    ALLOC(bits2, len, int);
    ALLOC(thresh, len, int);
@@ -610,11 +612,11 @@ int compute_allocation(const CELTMode *m, int start, int end, const int *offsets
          hi = mid - 1;
       else
          lo = mid + 1;
-      /*mprintf ("lo = %d, hi = %d\n", lo, hi);*/
+      /*printf ("lo = %d, hi = %d\n", lo, hi);*/
    }
    while (lo <= hi);
    hi = lo--;
-   /*mprintf ("interp between %d and %d\n", lo, hi);*/
+   /*printf ("interp between %d and %d\n", lo, hi);*/
    for (j=start;j<end;j++)
    {
       int bits1j, bits2j;

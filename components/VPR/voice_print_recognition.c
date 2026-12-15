@@ -434,9 +434,9 @@ int vpr_tmp_get_number()
     return ret;
 }
 
-#if CLOUD_UART_PROTOCOL_EN
-#include "chipintelli_cloud_protocol.h"
-extern VPRCloudCmdProtocolTypedef gVPRCloudCmdProtocol[MAX_VP_TEMPLATE_NUM][VPR_STATE_MAX];
+#if(UART_PROTOCOL_VER == 3)
+#include "voice_module_uart_protocol_g3.h"
+extern VPRCmdProtocolTypedef gVPRCmdProtocol[MAX_VP_TEMPLATE_NUM][VPR_STATE_MAX];
 void vpr_callback(vpr_callback_rst_t rst, int rec_index)
 {
     if(rec_index >= MAX_VP_TEMPLATE_NUM)
@@ -448,45 +448,36 @@ void vpr_callback(vpr_callback_rst_t rst, int rec_index)
     {
         case vpr_reg_successed:
             ci_logdebug(LOG_SYS_INFO, "voice print registe successed:%x\n", rec_index);
-            #if CLOUD_CFG_PLAY_EN
-                if(gVPRCloudCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.play_type == 0)  //主动播报
-                    prompt_play_by_cmd_id(gVPRCloudCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
-            #endif 
-            #if CLOUD_CFG_UART_SEND_EN
-                cloud_uart_send_buf(gVPRCloudCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.protocol_buf, gVPRCloudCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.protocol_len);
-            #endif
+            if(gVPRCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.play_type == 1)  //主动播报
+                    prompt_play_by_cmd_id(gVPRCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+            udf_send_notify(gVPRCmdProtocol[rec_index][VPR_REG_SUCCESS].cloudCmdProtocol.protocol);
             break;
         case vpr_reg_failed:
             ci_logdebug(LOG_SYS_INFO, "voice print registe failed:%x\n", rec_index);
-            #if CLOUD_CFG_PLAY_EN
-                if(gVPRCloudCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.play_type == 0)  //主动播报
-                    prompt_play_by_cmd_id(gVPRCloudCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
-            #endif
-            #if CLOUD_CFG_UART_SEND_EN
-                cloud_uart_send_buf(gVPRCloudCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.protocol_buf, gVPRCloudCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.protocol_len);
-            #endif
+            if(gVPRCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.play_type == 1)  //主动播报
+                prompt_play_by_cmd_id(gVPRCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+            udf_send_notify(gVPRCmdProtocol[rec_index][VPR_REG_ERR].cloudCmdProtocol.protocol);
             break;
         case vpr_rec_successed:
             ci_logdebug(LOG_SYS_INFO, "voice print recognition successed:%x\n", rec_index);
             g_voice_print_rec_index = rec_index;
-            #if CLOUD_CFG_PLAY_EN
-                if(gVPRCloudCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.play_type == 0)  //主动播报
-                    prompt_play_by_cmd_id(gVPRCloudCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
-            #endif    
-            #if CLOUD_CFG_UART_SEND_EN
-                cloud_uart_send_buf(gVPRCloudCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.protocol_buf, gVPRCloudCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.protocol_len);
-            #endif
+            if(gVPRCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.play_type == 1)  //主动播报
+            {
+                mprintf("voice print recognition successed111:%x\n", rec_index);
+                    prompt_play_by_cmd_id(gVPRCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+            }
+            else
+            {
+                mprintf("voice print recognition successed222:%x\n", rec_index);
+            }
+            udf_send_notify(gVPRCmdProtocol[rec_index][VPR_ASR_SUCCESS].cloudCmdProtocol.protocol);
             break;
         case vpr_rec_failed:
             ci_logdebug(LOG_SYS_INFO, "voice print recognition failed:%x\n", rec_index);
             g_voice_print_rec_index = -1;
-            #if CLOUD_CFG_PLAY_EN
-                if(gVPRCloudCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.play_type == 0)  //主动播报
-                    prompt_play_by_cmd_id(gVPRCloudCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
-             #endif   
-            #if CLOUD_CFG_UART_SEND_EN
-                cloud_uart_send_buf(gVPRCloudCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.protocol_buf, gVPRCloudCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.protocol_len);
-            #endif
+            if(gVPRCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.play_type == 1)  //主动播报
+                prompt_play_by_cmd_id(gVPRCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+            udf_send_notify(gVPRCmdProtocol[rec_index][VPR_ASR_ERR].cloudCmdProtocol.protocol);
             break;
         case vpr_reg_resample:
             prompt_play_by_cmd_id(VPR_REG_RESAMPLE,-1,default_play_done_callback,true);

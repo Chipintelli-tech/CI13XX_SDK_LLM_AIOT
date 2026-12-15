@@ -603,7 +603,7 @@ int32_t spic_init(uint32_t spic_base,spic_init_p init)
     //配置rx_clk_cfg寄存器
     spic->rx_clk_cfg = ((DELAY_LINE << 4) | (RX_NAGE_SAMPLE));  //改成窗口中间的时序：26
     //配置addr_mask_cfg寄存器
-    spic->addr_mask_cfg = 0xfc0;     //8M配0xf80，4M配0xfc0，该配置会影响xip模式的使用
+    spic->addr_mask_cfg = 0xf80;     //8M配0xf80，4M配0xfc0，该配置会影响xip模式的使用
     //配置int_ctrl_cfg寄存器
     spic->int_ctrl_cfg = 0;
     //配置fifo_level_cfg寄存器

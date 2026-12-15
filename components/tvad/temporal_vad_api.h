@@ -24,14 +24,16 @@ extern "C"{
 //TVAD 参数
 typedef struct 
 {
-    uint8_t tvad_start_sen;
     uint8_t tvad_end_delay;
     uint8_t vad_upload_mode;
     uint8_t tvad_valid_num;
     uint32_t tvad_on_timeout;
     bool tvad_timeout_enable;
-    uint8_t tvad_min_speech_db;
-}tvad_config_t;
+    float tvad_min_speech_en;
+    float tvad_long_base_en;
+    float tvad_aec_long_base_offset;
+    uint8_t tvad_mark_enable;
+}nn_vad_config_t;
 
 typedef enum      
 {
@@ -49,59 +51,13 @@ tvad_handle get_tvad_handle(void);
 void tvad_init(tvad_handle tvad);
 
 void tvad_destory(tvad_handle tvad);
-/**
- * @brief 进入和退出aec时切换一次参数
- * 
-*/
-void parameters_config_aec_normal(bool aec_flag);
+
 /**
  * @brief  外界强制内部tvad为end状态
  * 
  * @return int 
  */
 uint8_t frcoe_temporal_vad_toidle(void);
-
-/**
- * @brief 设置tvad end 延迟帧数。也是后窗口大小
- * 
- * @param delay_frames 延迟帧数;取值在20~40
- * @return 0 : 修改成功；-1：修改失败
- */
-bool tvad_set_end_delay_frames(uint8_t delay_frames);
-
-/**
- * @brief 设置tvad 云端上传模式
- * 
- * @param mode 1:前置检查，等待判断语音有效后，再回退语音上传 
- *             2:后置检查，优先实时上传语音，检查有效性结果后通知WIFI端
- * @return 0 : 修改成功；-1：修改失败
- */
-bool tvad_set_upload_mode(uint8_t mode);
-
-/**
- * @brief 设置判断活跃语音有效的帧数阈值
- * 
- * @param valid_frame_num 有效帧数帧数;取值在18~35；
- * @return 0 : 修改成功；-1：修改失败
- */
-bool tvad_set_max_valid_frame_num(uint8_t valid_frame_num);
-
-
-/**
- * @brief Set the tvad sensitity level object
- * 
- * @param level  灵敏度等级，设置0,1,2，对应低，中，高。灵敏度等级越高越灵敏，
- * @return uint8_t 0:设置成功；-1：设置失败
- */
-bool set_tvad_sensitity_level(uint8_t level);
-
-/**
- * @brief 设置tvad end的超时时间
- * 
- * @param out_time_end_frames 超时时间;取值在100~15000;对应1s到15s；
- * @return 0 : 修改成功；-1：修改失败
- */
-bool tvad_set_out_time_end(uint32_t out_time_end_frames);
 
 /**
  * @brief 获取触发的vad_start是否为正常
@@ -122,26 +78,10 @@ uint8_t get_voice_is_valid(tvad_handle tvad);
  */
 tvad_transition_t get_tvad_state(tvad_handle tvad, const short * pcm, uint16_t len);
 
-/**
- * @brief 设置tvad 最小人声DB
- * 
- * @param min_db 最小人声DB;取值在35~50DB
- * @return 无
- */
-bool tvad_set_min_speech_db(uint8_t min_db);
-
-/**
- * @brief 设置tvad end超时使能
- * 
- * @param enable_val 1:使能 0：不使能
- * @return 无
- */
-void tvad_set_out_time_enable(bool status);
+int set_nn_vad_mark_flag(short *pcm_data,int frame_len,int vadResult,uint8_t tvad_mark_enable);
 #if !DEBUG_ZDT
 bool calc_update_tvad_state(short *pcm_data, int pcm_data_size);
 #endif
-
-void clear_tvad_vad_start_flag(void);
 int ci_tvad_version(void);
 
 #ifdef __cplusplus

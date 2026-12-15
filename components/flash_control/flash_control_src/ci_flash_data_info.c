@@ -21,12 +21,10 @@
 #include "ci_nvdata_manage.h"
 #include "ci130x_spiflash.h"
 #include "command_file_reader.h"
-#include "ota_aes.h"
 #include "sdk_default_config.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "command_info.h"
-#include "firmware_updater.h"
 #include "romlib_runtime.h"
 #include "copyright_verification.h"
 #include "flash_manage_outside_port.h"
@@ -297,6 +295,7 @@ uint32_t ci_flash_data_info_init(uint8_t default_model_group_id)
     {
         #if (ENCRYPT_ALGORITHM == ENCRYPT_DEFAULT)
         char *password = "mynameispassword";
+        if (!copyright_verification2(password, MASK_ROM_LIB_FUNC->newlibcfunc.strlen_p(password), partition_table.FirmwareFormatVer))
         {
             //请修改以下校验失败处理，以下方式很容易被破解，仅供参考
             while(1)
@@ -333,6 +332,10 @@ uint32_t ci_flash_data_info_init(uint8_t default_model_group_id)
         (partition_table.soft_ware_version>>16)&0xff,
         (partition_table.soft_ware_version>>8)&0xff,
         (partition_table.soft_ware_version>>0)&0xff);
+    mprintf("flash protect [0x0, 0x%x], SR=0x%06x\n",
+        partition_table.nv_data_offset + partition_table.nv_data_size
+        - (uint32_t)ciss_get(CI_SS_FLASH_PROTECT_SIZE),
+        (uint32_t)ciss_get(CI_SS_FLASH_PROTECT_SR));
     return ret;
 }
 
@@ -396,7 +399,7 @@ static int voice_id_find_callback(void* pValue, int index, void* CallbackPara)
         return 0;
 }
 
-uint32_t get_voice_addr_by_id(uint16_t * voice_id_buffer, uint32_t * voice_addr_buffer, uint32_t voice_num)
+uint32_t get_voice_addr_by_id(uint16_t * voice_id_buffer, uint32_t * voice_addr_buffer, uint32_t voice_num, uint32_t * voice_size_buffer)
 {   
     file_table_t *p_file_table = get_file_table(partition_table.voice_offset);
     if (p_file_table)
@@ -409,6 +412,10 @@ uint32_t get_voice_addr_by_id(uint16_t * voice_id_buffer, uint32_t * voice_addr_
             if (rst >= 0)
             {
                 voice_addr_buffer[i] = p_file_table->file_header[rst].file_addr + partition_table.voice_offset;
+                if (voice_size_buffer != NULL)
+                {
+                    voice_size_buffer[i] = p_file_table->file_header[rst].file_size;
+                }
             }
             else
             {

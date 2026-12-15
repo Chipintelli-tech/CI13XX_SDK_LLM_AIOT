@@ -54,6 +54,8 @@ int32_t post_erase_flash_int(uint32_t addr, uint32_t size);
 int32_t post_spic_read_unique_id(uint8_t* buf);
 int32_t post_spic_read_unique_id_int(char* buf);
 
+int32_t post_flash_protect_int(uint32_t cmd);
+
 bool get_nn_and_flash_task_state(void);
 
 void cinn_wait_clear_done(void);

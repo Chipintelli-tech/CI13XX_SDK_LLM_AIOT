@@ -179,7 +179,8 @@ extern uint32_t cached_flash_reader_destroy();
 
 extern uint32_t get_asr_addr_by_id(int asr_id, uint32_t *p_asr_addr, uint32_t *p_asr_size);
 
-extern uint32_t get_voice_addr_by_id(uint16_t * voice_id_buffer, uint32_t * voice_addr_buffer, uint32_t voice_num);
+extern uint32_t get_voice_addr_by_id(uint16_t * voice_id_buffer, uint32_t * voice_addr_buffer, uint32_t voice_num, uint32_t * voice_size_buffer);
+/* voice_size_buffer = NULL 时只返回地址（向后兼容），非 NULL 时同时返回每个文件大小 */
 
 void is_ci_flash_data_info_inited(bool* state);
 void set_ci_flash_data_info_init_flag(void);

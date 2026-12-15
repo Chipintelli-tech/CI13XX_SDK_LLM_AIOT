@@ -107,9 +107,9 @@ typedef enum{
     SET_CLOUD_ANS_TIMEOUT_EXIT          =  0x011C,   /*设置退出云端响应超时*/
 	SET_FORCE_VAD_END                   =  0x011D,   /*强制设置VAD结束*/   
     SET_VAD_MAX_TIMEOUT_ENABLE          =  0x011E,   /*设置vad start 最大时间使能，超过设置时间则强制结束上传语音，带参数1字节，1-使能，0-关闭*/  
-    SET_VAD_MIN_SPEECH_DB               =  0x011F,   /*最小人声能量,根据mic增益调增,推荐范围35db~50db*/ 
-    SET_VAD_VAILD_CHECK_MODE            =  0x0120,   /*VAD语音有效性检查模式（带参数1字节）：1-前置检查，等待判断语音有效后，再回退语音上传 2-后置检查，优先实时上传语音，检查有效性结果后通知WIFI端,建议关闭云端响应超时功能使能*/ 
-    VAD_VAILD_CHECK_RESULT              =  0x0121,   /*NN_VAD后置有效性检查结果：1-无效语音 2-有效语音*/ 
+    SET_VAD_VAILD_CHECK_MODE            =  0x011F,   /*VAD语音有效性检查模式（带参数1字节）：1-前置检查，等待判断语音有效后，再回退语音上传 2-后置检查，优先实时上传语音，检查有效性结果后通知WIFI端,建议关闭云端响应超时功能使能*/ 
+    VAD_VAILD_CHECK_RESULT              =  0x0120,   /*NN_VAD后置有效性检查结果：1-无效语音 2-有效语音*/ 
+
     //网络播放相关
     NET_PLAY_START                      =  0x0201,   /*开始播放 */
     NET_PLAY_PAUSE                      =  0x0202,   /*播放暂停 */
@@ -185,27 +185,34 @@ typedef enum{
     CIAS_FACTORY_TEST_REAL_VAL_MICR      = 0x0512,       //MICR生产通路测试过程中实时值上传
     CIAS_FACTORY_TEST_REAL_VAL_REFL      = 0x0513,       //REFL生产通路测试过程中实时值上传
     CIAS_FACTORY_TEST_REAL_VAL_REFR      = 0x0514,       //REFR生产通路测试过程中实时值上传
-	CIAS_AEC_GET_MIC_REF_GAIN            = 0x0515,       /*开始自动获取最佳MIC REF增益*/
-    CIAS_AEC_GAIN_RESULT                 = 0x0516,       /*获取最佳MIC REF增益结果*/
+	CIAS_AEC_GET_MIC_REF_GAIN            = 0x0515,       /*开始自动获取AEC最佳MIC REF增益*/
+    CIAS_AEC_GAIN_RESULT                 = 0x0516,       /*AEC最佳MIC REF增益结果*/
     
     //语音系统相关
     CIAS_AUDIO_SYS_READY                = 0x0601,       //语音系统ready
     CIAS_AUDIO_SYS_ERR                  = 0x0602,       //语音系统异常 
     CIAS_AUDIO_RST                      = 0x0603,        //复位语音芯片
 	//自学习相关
-    CWSL_UART_REGISTRATION_WAKE             = 0x0701,     /*串口进入学习唤醒词*/
-    CWSL_UART_REGISTRATION_WAKE_ING         = 0x0702,     /*正在学习唤醒词状态中*/
-    CWSL_UART_REGISTRATION_CMD              = 0x0703,     /*串口进入学习命令词*/
-    CWSL_UART_REGISTRATION_CMD_ING          = 0x0704,     /*正在学习命令词状态中*/
-    CWSL_UART_REGISTRATION_END_SUCCESSFUL   = 0x0705,     /*学习成功*/
-    CWSL_UART_REGISTRATION_END_FAILED       = 0x0706,     /*学习失败*/
-    CWSL_UART_EXIT_REGISTRATION             = 0x0707,     /*退出学习*/
-    CWSL_UART_DELETE_WAKE                   = 0x0708,     /*删除唤醒词*/
-    CWSL_UART_DELETE_CMD                    = 0x0709,     /*删除命令词*/
+    CWSL_UART_REGISTRATION_WAKE                  = 0x0701,     /*串口进入学习唤醒词*/
+    CWSL_UART_REGISTRATION_WAKE_ING              = 0x0702,     /*正在学习唤醒词状态中*/
+    CWSL_UART_REGISTRATION_CMD                   = 0x0703,     /*串口进入学习命令词*/
+    CWSL_UART_REGISTRATION_CMD_ING               = 0x0704,     /*正在学习命令词状态中*/
+    CWSL_UART_REGISTRATION_WAKE_END_SUCCESSFUL   = 0x0705,     /*学习唤醒词成功*/
+    CWSL_UART_REGISTRATION_WAKE_END_FAILED       = 0x0706,     /*学习唤醒词失败*/
+    CWSL_UART_REGISTRATION_CMD_END_SUCCESSFUL    = 0x0707,     /*学习命令词成功，带1字节数据:已学习命令词模板数量*/
+    CWSL_UART_REGISTRATION_CMD_END_FAILED        = 0x0708,     /*学习命令词失败*/
+    CWSL_UART_EXIT_REGISTRATION                  = 0x0709,     /*退出学习*/
+    CWSL_UART_DELETE_WAKE                        = 0x070A,     /*删除所有唤醒词*/
+    CWSL_UART_DELETE_WAKE_1                      = 0x070B,     /*删除唤醒词一*/
+    CWSL_UART_DELETE_WAKE_2                      = 0x070C,     /*删除唤醒词二*/
+    CWSL_UART_DELETE_CMD                         = 0x070D,     /*删除命令词*/
+
     //指令执行状态相关
     CIAS_CMD_EXEC_STATE                    =  0x0801,     /*指令执行状态，返回数据部分3字节 前两字节表示语音芯片接收到指令的类型， 第3字节表示指令执行结果(0x01-执行成功 0x02-执行失败)*/
-    //DOA相关
+    //算法相关
     DOA_ANGLE                              =  0x0901,   /*doa角度输出*/  
+    AEC_SINGLE_SCALE_SET                   =  0x0902,   /*aec单讲强度系数配置,带1字节数据，该数据会除以100再给AEC算法，及1为0.01f*/
+    AEC_DOUBLE_SCALE_SET                   =  0x0903,   /*aec双讲强度系数配置,带1字节数据，该数据会除以100再给AEC算法，及1为0.01f*/
    //===注意用户使用地址请从0x4xxx开始，避免和系统指令冲突
 }wifi_communicate_cmd_t;
 

@@ -487,36 +487,32 @@ int cm_config_pcm_buffer(int codec_index, io_direction_t io_dir, cm_pcm_buffer_i
         p_codec_info->play_buffer_info = pcm_buffer_info->play_buffer_info;
         buffer_queue = &(p_codec_info->play_buffer_queue);
 
-        if (buffer_queue->idle_queue)
-        {
-            // if (p_codec_info->play_buffer_info.buffer_size > p_codec_info->play_buffer_info.buffer_size
-            //     || p_codec_info->play_buffer_info.buffer_num > p_codec_info->play_buffer_info.buffer_num)
-            {
-                // if (buffer_queue->data_begin_addr)
-                // {
-                //     free((void*)buffer_queue->data_begin_addr);                
-                // }
-                // void * p_addr;
-                // while(uxQueueMessagesWaiting(buffer_queue->idle_queue) > 0)
-                // {                
-                //     xQueueReceive(buffer_queue->idle_queue, &p_addr, portMAX_DELAY);
-                //     free(p_addr);
-                // }
-                // while(uxQueueMessagesWaiting(buffer_queue->busy_queue) > 0)
-                // {
-                //     xQueueReceive(buffer_queue->busy_queue, &p_addr, portMAX_DELAY);
-                //     free(p_addr);
-                // }
-                vQueueDelete(buffer_queue->idle_queue);
-                vQueueDelete(buffer_queue->busy_queue);
-                buffer_queue->idle_queue = 0;
-                buffer_queue->busy_queue = 0;
-            }
-        }
+	    if (buffer_queue->idle_queue)
+		{
+			vQueueDelete(buffer_queue->idle_queue);
+			buffer_queue->idle_queue = 0;
+		}
+		if (buffer_queue->busy_queue)
+		{
+			vQueueDelete(buffer_queue->busy_queue);
+			buffer_queue->busy_queue = 0;
+		}
+
         if (!buffer_queue->idle_queue)
         {
             buffer_queue->idle_queue = xQueueCreate(p_codec_info->play_buffer_info.buffer_num, sizeof(void*));
+            if(!buffer_queue->idle_queue)
+            {
+				return -1;
+			}
+        }
+        if (!buffer_queue->busy_queue)
+        {
             buffer_queue->busy_queue = xQueueCreate(p_codec_info->play_buffer_info.buffer_num, sizeof(void*));
+            if(!buffer_queue->busy_queue)
+            {
+				return -1;
+			}
         }
         
         play_buffer_queue_t * play_buffer_queue_p = &(cm.codec_info[codec_index].play_buffer_queue);
@@ -527,6 +523,7 @@ int cm_config_pcm_buffer(int codec_index, io_direction_t io_dir, cm_pcm_buffer_i
             if (!p)
             {
                 ci_logerr(CI_LOG_ERROR, "not enough memory\n");
+                return -1;
             }
             else
             {
@@ -538,6 +535,7 @@ int cm_config_pcm_buffer(int codec_index, io_direction_t io_dir, cm_pcm_buffer_i
         play_buffer_queue_p->data_current_addr = (uint32_t)&cm.zero_buffer[ZERO_BUFFER_SIZE];
         play_buffer_queue_p->data_end_addr = (uint32_t)&cm.zero_buffer[ZERO_BUFFER_SIZE];
     }
+    return 0;
 }
 
 int cm_config_codec(int codec_index, io_direction_t io_dir, cm_sound_info_t * sound_info)
@@ -1029,7 +1027,7 @@ void cm_output_interrupt_handler(IISDMAChax dma_channel, BaseType_t * xHigherPri
         ci_logdebug(LOG_AUDIO_PLAY, "idle,%x\n", play_buffer_queue->data_begin_addr);
         extern void send_one_buf_done_event(void * xHigherPriorityTaskWoken); 
         //启动了播报才能打开这个
-        #if AUDIO_PLAYER_ENABLE
+        #if USE_AUDIO_PLAYER_FMT
         send_one_buf_done_event(&xHigherPriorityTaskWoken);
         #endif
     }

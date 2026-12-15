@@ -79,7 +79,7 @@ static void flash_manage_give_op_done_sem(flash_operate_type_t op_type)
 
 static void flash_manage_take_sem(void)
 {
-    BaseType_t ret = xSemaphoreTake(flash_op_semaphore,pdMS_TO_TICKS(1000));
+    BaseType_t ret = xSemaphoreTake(flash_op_semaphore,pdMS_TO_TICKS(3000));
     if(ret != pdPASS)
     {
         //等待flash信号量超时
@@ -220,6 +220,9 @@ void flash_init_to_xip(void)
 {
     scu_run_in_flash();
     flash_init(QSPI0,ENABLE);
+    /*BNPU发布版本无打印，把写保护窗口大小和回读的状态寄存器写入共享状态，由MCU打印*/
+    ciss_set(CI_SS_FLASH_PROTECT_SIZE,flash_get_protect_window());
+    ciss_set(CI_SS_FLASH_PROTECT_SR,flash_get_protect_status());
     spic_xipconfig(QSPI0);
     // vTaskDelay(pdMS_TO_TICKS(10));
 }
@@ -282,6 +285,11 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
     uint32_t src_addr = msg_p->src_addr;
     uint32_t size = msg_p->op_size;
 
+    if(g_bnpu_init_flag)
+    {
+        // mprintf("FLASH_WRITE_OPERTATE1\r\n");
+        take_bnpu_nn_run_sem();   //增加 nn操作和 flash操作同步
+    }
     // extern int32_t spic_check_busy(spic_base_t spic,int32_t timeout);
     // int ret = spic_check_busy(QSPI0,20*100000);
     switch(op_type)
@@ -310,11 +318,8 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             // mprintf("%s:%d\n",__FUNCTION__,__LINE__);
             // mprintf("write:");
             // timer0_start_debug_time(true);
+            // mprintf("FLASH_WRITE_OPERTATE2\r\n");
             flash_manage_take_sem();
-            if(g_bnpu_init_flag)
-            {
-                take_bnpu_nn_run_sem();   //增加 nn操作和 flash操作同步
-            }
             flash_state = FLASH_STATE_WRITE_BUSY;
             ciss_set(CI_SS_FLASH_BNPU_STATE,CI_SS_FLASH_WRITE);
             //写操作流程
@@ -326,11 +331,8 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             }
             flash_config_to_xip();
             flash_state = FLASH_STATE_IDLE;
+            // mprintf("FLASH_WRITE_OPERTATE3\r\n");
             flash_manage_give_sem();
-            if(g_bnpu_init_flag)
-            {
-                give_bnpu_nn_run_sem();
-            }
             if(FLASH_WRITE_OPERTATE == op_type)
             {
                 flash_manage_give_op_done_sem(FLASH_WRITE_OPERTATE);
@@ -350,10 +352,6 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             // mprintf("write:");
             // timer0_start_debug_time(true);
             flash_manage_take_sem();
-            if(g_bnpu_init_flag)
-            {
-                take_bnpu_nn_run_sem();   //增加 nn操作和 flash操作同步
-            }
             flash_state = FLASH_STATE_READ_UNIQUE_ID_BUSY;
             ciss_set(CI_SS_FLASH_BNPU_STATE,CI_SS_FLASH_READ_UNIQUE_ID);
             //写操作流程
@@ -366,10 +364,7 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             flash_config_to_xip();
             flash_state = FLASH_STATE_IDLE;
             flash_manage_give_sem();
-            if(g_bnpu_init_flag)
-            {
-                give_bnpu_nn_run_sem();
-            }
+
             if(FLASH_READ_UNIQUE_ID_OPERTATE == op_type)
             {
                 flash_manage_give_op_done_sem(FLASH_READ_UNIQUE_ID_OPERTATE);
@@ -389,10 +384,6 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             // mprintf("erase:");
             // timer0_start_debug_time(true);
             flash_manage_take_sem();
-            if(g_bnpu_init_flag)    //增加nn 操作和 flash 操作同步; nn操作是在xip模式下读数据，这里切模式到normal模式不同步会出问题
-            {
-                take_bnpu_nn_run_sem();   
-            }
             flash_state = FLASH_STATE_ERASE_BUSY;
             ciss_set(CI_SS_FLASH_BNPU_STATE,CI_SS_FLASH_ERASE);
             //擦除操作流程
@@ -405,10 +396,7 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             flash_config_to_xip();
             flash_state = FLASH_STATE_IDLE;
             flash_manage_give_sem();
-            if(g_bnpu_init_flag)
-            {
-                give_bnpu_nn_run_sem();
-            }
+
             if(FLASH_ERASE_OPERTATE == op_type)
             {
                 flash_manage_give_op_done_sem(FLASH_ERASE_OPERTATE);
@@ -419,6 +407,19 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             }
             
             // uint32_t time = timer0_end_debug_time(true,&max_erase_time);
+            break;
+        }
+        case FLASH_PROTECT_OPERTATE:
+        {
+            flash_manage_take_sem();
+
+            flash_config_to_normal();
+            spic_protect(QSPI0,(FunctionalState)dst_addr);
+            ciss_set(CI_SS_FLASH_PROTECT_SR,flash_get_protect_status());
+            flash_config_to_xip();
+            flash_manage_give_sem();
+
+            ciss_set(CI_SS_OTA_FLASH_PROTECT_DONE,1);
             break;
         }
         case FLASH_POWER_OFF_OPERTATE:
@@ -437,6 +438,10 @@ static void flash_idle_deal_with(flash_ctr_msg_t* msg_p)
             FMC_CI_ASSERT(0,"\n");
             break;
         }
+    }
+    if(g_bnpu_init_flag)
+    {
+        give_bnpu_nn_run_sem();
     }
 }
 

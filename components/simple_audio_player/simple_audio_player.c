@@ -18,6 +18,8 @@
 #include "cias_network_msg_protocol.h"
 
 // #define SAP_MAX_PCM_FRAME_SIZE (2048)
+#define SAP_LOCAL_MP3_FRAME_SIZE (1024)
+#define SAP_LOCAL_OPUS_FRAME_SIZE (80)
 
 #define SAP_MSG_QUEUE_LENGTH 10
 #define SAP_PCM_BUF_COUNT 4
@@ -27,8 +29,9 @@ extern CiasAiotRunParamTypedef gCiasAiotRunParam;
 #if SAP_FIX_DEVICE_POP_ENABLE
 static int32_t last_gain = 0;
 static int32_t smp_current_gain = 0;    //保存当前播放音量，用于播放开始和停止时的淡入、淡出
+static uint8_t sap_interrupted_play = 0;   //当前播放是否由"打断"触发(1=打断 启用POP修复, 0=自然开始 不启用)
 #endif
-#if  AUDIO_PLAYER_ENABLE || NET_AUDIO_PLAY_BY_MP3
+#if  (USE_AUDIO_PLAYER_FMT == 1) || NET_AUDIO_PLAY_BY_MP3
 uint32_t total_bytes = 0;
 int id3v2_size = 0;
 uint32_t gap_index = 0;
@@ -101,7 +104,11 @@ static void sap_send_msg(sap_msg_t *msg, BaseType_t *xHigherPriorityTaskWoken);
  */
 int sap_init(void)
 {
+    #if NET_AUDIO_PLAY_BY_OPUS || (USE_AUDIO_PLAYER_FMT == 2)
+    return (int)xTaskCreate(task_simple_audio_player, "simple-audio-player", 1644, 0, 4, NULL);
+    #else
     return (int)xTaskCreate(task_simple_audio_player, "simple-audio-player", 512, 0, 4, NULL);
+    #endif
 }
 
 /**
@@ -111,21 +118,25 @@ int sap_init(void)
  * @param play_end_callback A pointer to a function that will be called when play to end.
  * @return int 1: successed; not 1: failed.
 t */
-int sap_play(uint32_t data_addr, void *play_end_callback)
+int sap_play(uint32_t data_addr, uint32_t data_size, void *play_end_callback)
 {
     gCiasAiotRunParam.request_play_data_flag = false;
-    #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3
+    #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3 || NET_ADUIO_PLAY_BY_OPUS
     gCiasAiotRunParam.cloud_play_state = CLOUD_PLAY_END;
     #endif
     sap_msg_t msg =
         {
             .msg_id = SAP_MSG_START_PLAY,
             .data_addr = data_addr,
-            .data_size = 0,
+            .data_size = data_size,
             .fetcher_buffer_size = SAP_SOURCE_DATA_BUF_SIZE,
             .src_type = SAP_DATA_SRC_FLASH,
             .play_end_callback = play_end_callback,
+            #if (USE_AUDIO_PLAYER_FMT == 2)
+            .fmt = "opus",
+            #else
             .fmt = "MP3",
+            #endif
         };
     sap_send_msg(&msg, NULL);
 }
@@ -159,7 +170,7 @@ void sap_stop()
     {
         return;
     }
-    #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3
+    #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3 || NET_ADUIO_PLAY_BY_OPUS
     gCiasAiotRunParam.cloud_play_state = CLOUD_PLAY_END;
     #endif
     sap_msg_t msg;
@@ -206,10 +217,12 @@ void audio_play_hw_pa_da_ctl(FunctionalState cmd, bool is_control_pa)
     if (ENABLE == cmd)
     {
         #if SAP_FIX_DEVICE_POP_ENABLE
-        //打开DAC/功放之前，先把DAC增益压到0（静音），避免DAC使能、功放开启时的电平跳变被放大成pop音；
-        //等真正的音频数据从0幅值淡入后再恢复音量（在smp_decode_one_frame中恢复）
-        cm_set_codec_dac_gain(PLAY_CODEC_ID, 0, 0);
-        last_gain = 0;
+        //仅在打断播放场景下，开启DAC/功放前先把DAC增益压到0（静音），避免POP音
+        if (sap_interrupted_play)
+        {
+            cm_set_codec_dac_gain(PLAY_CODEC_ID, 0, 0);
+            last_gain = 0;
+        }
         #endif
         icodec_start(CODEC_OUTPUT);
         if (is_control_pa)
@@ -283,7 +296,7 @@ static int sap_start_play_inner(sap_msg_t *msg)
         src_type = msg->src_type;
         if(pdf_init(&src_data_info))
         {
-            ret = -1;
+            ret = -2;
             break;
         }
 
@@ -295,12 +308,22 @@ static int sap_start_play_inner(sap_msg_t *msg)
         //     ret = -1;
         //     break;
         // }
-        int32_t read_size = pdf_fetch_data(sap_info.source_data_buf, SAP_SOURCE_DATA_BUF_SIZE, pdMS_TO_TICKS(1000));
-        ci_logdebug(LOG_AUDIO_PLAY, "sap read %d bytes\n", read_size);
+        int32_t read_size = 0;
+        if(src_type == SAP_DATA_SRC_FLASH)
+        {
+            uint32_t head_read_size = (src_data_info.data_size < SAP_SOURCE_DATA_BUF_SIZE) ? src_data_info.data_size : SAP_SOURCE_DATA_BUF_SIZE;
+            ci_loginfo(LOG_AUDIO_PLAY, "head_read_size =%d, data_size=%d\n", head_read_size,msg->data_size);
+            read_size = pdf_fetch_data(sap_info.source_data_buf, head_read_size, pdMS_TO_TICKS(1000));
+        }
+        else
+        {
+            read_size = pdf_fetch_data(sap_info.source_data_buf, SAP_SOURCE_DATA_BUF_SIZE, pdMS_TO_TICKS(1000));
+        }
+        ci_loginfo(LOG_AUDIO_PLAY, "sap read %d bytes\n", read_size);
         if (read_size <= 0)
         {
             ci_logerr(CI_LOG_ERROR, "read data failed\n");
-            ret = -2;
+            ret = -3;
             break;
         }
 
@@ -310,38 +333,42 @@ static int sap_start_play_inner(sap_msg_t *msg)
         #if NET_AUDIO_PLAY_BY_MP3
         int get_info_rst = 0;
         // int temp = bytes_left;
-        while (1)
+        if(src_type == SAP_DATA_SRC_STREAM)
         {
-            get_info_rst = sap_info.cur_decoder->get_info(sap_info.decoder_handle, sap_info.source_data_buf, &bytes_left, NULL, &format_info);
-            if (get_info_rst == -1)
+            while (!uxQueueMessagesWaiting(sap_info.msg_queue))
             {
-                mprintf("ID3 gaping \r\n");
-                read_size = pdf_fetch_data(sap_info.source_data_buf, SAP_SOURCE_DATA_BUF_SIZE, pdMS_TO_TICKS(200));
-                bytes_left = read_size;
-                continue;
+                get_info_rst = sap_info.cur_decoder->get_info(sap_info.decoder_handle, sap_info.source_data_buf, &bytes_left, NULL, &format_info);
+                if (get_info_rst == -1)
+                {
+                    mprintf("ID3 gaping \r\n");
+                    read_size = pdf_fetch_data(sap_info.source_data_buf, SAP_SOURCE_DATA_BUF_SIZE, pdMS_TO_TICKS(200));
+                    bytes_left = read_size;
+                    continue;
+                }
+                else if (get_info_rst < -1)
+                {
+                    ci_logerr(CI_LOG_ERROR, "get format info failed\n");
+                    ret = -3;
+                    break;
+                }
+                else
+                {
+                    break;
+                }
             }
-            else if (get_info_rst < -1)
+        }
+        else
+        #endif
+        {
+            if (sap_info.cur_decoder->get_info(sap_info.decoder_handle, sap_info.source_data_buf, &bytes_left, NULL, &format_info) < 0)
             {
                 ci_logerr(CI_LOG_ERROR, "get format info failed\n");
-                ret = -3;
-                break;
-            }
-            else
-            {
+                ret = -4;
                 break;
             }
         }
-
-        // bytes_left = temp;
-        #else
-        if (sap_info.cur_decoder->get_info(sap_info.decoder_handle, sap_info.source_data_buf, &bytes_left, NULL, &format_info) < 0)
-        {
-            ci_logerr(CI_LOG_ERROR, "get format info failed\n");
-            ret = -3;
-            break;
-        }
-        #endif
-        #if  AUDIO_PLAYER_ENABLE || NET_AUDIO_PLAY_BY_MP3
+ 
+        #if  (USE_AUDIO_PLAYER_FMT == 1) || NET_AUDIO_PLAY_BY_MP3
         total_bytes = 0;
         id3v2_size = 0;
         gap_index = 0;
@@ -404,7 +431,12 @@ static int sap_start_play_inner(sap_msg_t *msg)
             sap_info.pcm_buffer_size = pcm_buffer_total_size;
         }
         pcm_buffer_info.play_buffer_info.pcm_buffer = sap_info.pcm_buffer;
-        cm_config_pcm_buffer(PLAY_CODEC_ID, CODEC_OUTPUT, &pcm_buffer_info);
+        if(0 != cm_config_pcm_buffer(PLAY_CODEC_ID, CODEC_OUTPUT, &pcm_buffer_info))
+        {
+            mprintf("config pcm buffer err\n");
+            ret = -6;
+            break;
+        }
         // uint32_t ret_buf;
         // cm_get_pcm_buffer(PLAY_CODEC_ID,&ret_buf,portMAX_DELAY);
         // memcpy((void*)ret_buf, tmp_buf, mp3FrameInfo.outputSamps*sizeof(short)*mp3FrameInfo.nChans);
@@ -428,7 +460,10 @@ static int sap_start_play_inner(sap_msg_t *msg)
     // {
     //     vPortFree(tmp_buf);
     // }
-    mprintf("Play start\r\n");
+    if (!ret)
+    {
+        mprintf("Play start\r\n");
+    }
     return ret;
 }
 
@@ -510,7 +545,7 @@ static int sap_decode_one_frame(void)
 #if MP3_NO_CONSTANT_BITRATE
     extern int get_cur_frame_size( uint8_t *data, int *bytes_left);
 #endif
-    while (1)
+    while (!uxQueueMessagesWaiting(sap_info.msg_queue))
     {
         //ci_logwarn(LOG_AUDIO_PLAY, "sap source_buf_bytes_left %d\n", sap_info.source_buf_bytes_left);
         read_size = SAP_SOURCE_DATA_BUF_SIZE - sap_info.source_buf_bytes_left;
@@ -521,13 +556,6 @@ static int sap_decode_one_frame(void)
             sap_info.source_buf_offset = 0;
             // read_size = pdf_fetch_data(&sap_info.source_data_buf[sap_info.source_buf_bytes_left], read_size, pdMS_TO_TICKS(200));
             read_size = pdf_fetch_data(&sap_info.source_data_buf[sap_info.source_buf_bytes_left], read_size, pdMS_TO_TICKS(32));     
-            // if (wait_flag)
-            // {
-            //     /*等待云端数据*/
-            //     vTaskDelay(50);
-            //     wait_flag = false;
-            // }
-           // ci_logwarn(LOG_AUDIO_PLAY, "sap read %d\n", read_size);
 
 #if MP3_NO_CONSTANT_BITRATE
             if(src_type == SAP_DATA_SRC_STREAM)//本地为恒定比特率不需要计算
@@ -544,18 +572,16 @@ static int sap_decode_one_frame(void)
             if (read_size > 0 )
             {
                 #if NET_AUDIO_PLAY_BY_MP3
+                bytes_left += read_size;
+                sap_info.source_buf_bytes_left = bytes_left;
                 /*云端MP3等待数据达到一帧后才解码*/
-                if((src_type == SAP_DATA_SRC_FLASH) || (src_type == SAP_DATA_SRC_STREAM &&(read_size + sap_info.source_buf_bytes_left>= sap_info.mp3_one_frame_size)))
+                if(src_type == SAP_DATA_SRC_STREAM && (sap_info.source_buf_bytes_left < sap_info.mp3_one_frame_size))
 	            {
-                    bytes_left += read_size;
-                    sap_info.source_buf_bytes_left = bytes_left;
-                    break;
+                    continue;
 	            }
                 else
                 {
-                    bytes_left += read_size;
-                    sap_info.source_buf_bytes_left = bytes_left;
-                    continue;
+                    break;
                 }
                 #else
                 bytes_left += read_size;
@@ -573,14 +599,14 @@ static int sap_decode_one_frame(void)
             {
 #if NET_AUDIO_PLAY_BY_PCM
                 /*pcm格式缓存内数据小于PCM_FRAME_SIZE需等待后续数据，否则播放任务会结束*/
-#if AUDIO_PLAYER_ENABLE
+#if USE_AUDIO_PLAYER_FMT
                 if (src_type == SAP_DATA_SRC_STREAM)
 #endif   
                 {
                     if(sap_info.source_buf_bytes_left >= NET_AUDIO_PCM_FRAME_SIZE || gCiasAiotRunParam.cloud_play_state != CLOUD_DATA_PLAYING)
                     break;
                 }
-#if AUDIO_PLAYER_ENABLE
+#if USE_AUDIO_PLAYER_FMT
                 else
                 {
                     /*PCM开启本地播报*/
@@ -603,6 +629,11 @@ static int sap_decode_one_frame(void)
                     }
                     break;
                 }
+#elif NET_AUDIO_PLAY_BY_OPUS
+                if ((gCiasAiotRunParam.cloud_play_state != CLOUD_DATA_PLAYING) || sap_info.source_buf_bytes_left >= 80)
+                {
+                    break;
+                }
 #else
                 break;//无云端播报直接解码
 #endif
@@ -610,7 +641,7 @@ static int sap_decode_one_frame(void)
             }
             else
             {
-                #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3
+                #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3 || NET_AUDIO_PLAY_BY_OPUS
                 #if NET_AUDIO_PLAY_BY_MP3
                 if((cm_get_codec_empty_buffer_number(PLAY_CODEC_ID, CODEC_OUTPUT) >= SAP_PCM_BUF_COUNT - 1) && gCiasAiotRunParam.play_cloud_end_flag)
                 {
@@ -633,11 +664,11 @@ static int sap_decode_one_frame(void)
     }
 
     #if SAP_FIX_DEVICE_POP_ENABLE
-    if(sap_info.decode_frame_count > SAP_DISCARD_FRAME_NUM)
+    if(sap_interrupted_play && sap_info.decode_frame_count > SAP_DISCARD_FRAME_NUM)
     {
         cm_get_pcm_buffer(PLAY_CODEC_ID, &pcm_buf, portMAX_DELAY);
     }
-    else
+    else if(sap_interrupted_play)
     {
         pcm_buf = (uint32_t)((void*)pvPortMalloc(sap_info.frame_pcm_size));
         if(pcm_buf == NULL)
@@ -645,11 +676,17 @@ static int sap_decode_one_frame(void)
             mprintf("not enough memory\n");
         }
     }
-    #else
-        cm_get_pcm_buffer(PLAY_CODEC_ID, &pcm_buf, portMAX_DELAY);
+    else
     #endif
+        cm_get_pcm_buffer(PLAY_CODEC_ID, &pcm_buf, portMAX_DELAY);
     int32_t err = sap_info.cur_decoder->decode_one_frame(sap_info.decoder_handle, &sap_info.source_data_buf[sap_info.source_buf_offset], &bytes_left, (void *)pcm_buf, 0); // Decode a frame.
    // ci_logwarn(LOG_AUDIO_PLAY, "audio decorde err %d,bytes_left %d\n", err, bytes_left);
+    // if (sap_info.decode_frame_count < 6)
+    // {
+    //     mprintf("[SAP] decode %d err=%d interrupted=%d pcm_buf_type=%s\r\n",
+    //         sap_info.decode_frame_count, err, sap_interrupted_play,
+    //         (sap_interrupted_play && sap_info.decode_frame_count <= SAP_DISCARD_FRAME_NUM) ? "malloc" : "codec");
+    // }
     #if NET_AUDIO_PLAY_BY_MP3
     #if !MP3_NO_CONSTANT_BITRATE
     //恒定比特率直接赋值解码的大小
@@ -663,15 +700,36 @@ static int sap_decode_one_frame(void)
     if (0 == err)
     {
         #if SAP_FIX_DEVICE_POP_ENABLE
-        if(sap_info.decode_frame_count > SAP_DISCARD_FRAME_NUM)
+        if (sap_interrupted_play)
         {
-            if((SAP_DISCARD_FRAME_NUM + 1) == sap_info.decode_frame_count)
+            // ===== 打断场景 → 原始 SAP_FIX_DEVICE_POP_ENABLE=1 的完整行为 =====
+            if(sap_info.decode_frame_count > SAP_DISCARD_FRAME_NUM)
             {
-                mprintf("smp_fade_in_first_frame\r\n");
-                //送入硬件播放的第一帧数据做淡入，避免音频起始的pop音
-                smp_fade_in_first_frame((void*)pcm_buf);
+                if((SAP_DISCARD_FRAME_NUM + 1) == sap_info.decode_frame_count)
+                {
+                    mprintf("smp_fade_in_first_frame\r\n");
+                    //送入硬件播放的第一帧数据做淡入，避免音频起始的pop音
+                    smp_fade_in_first_frame((void*)pcm_buf);
+                }
+                if (bytes_left >= 0)
+                {
+                    cm_write_codec(PLAY_CODEC_ID, (void *)pcm_buf, portMAX_DELAY);
+                }
+                else
+                {
+                    cm_release_pcm_buffer(PLAY_CODEC_ID, CODEC_OUTPUT, (void *)pcm_buf);
+                    bytes_left = 0;
+                }
             }
+            else
+            {
+                //播放开头的预热帧直接丢弃，不送DAC播放
+                vPortFree((void*)pcm_buf);
+            }
+        }
+        else
         #endif
+        {
             if (bytes_left >= 0)
             {
                 cm_write_codec(PLAY_CODEC_ID, (void *)pcm_buf, portMAX_DELAY);
@@ -681,14 +739,7 @@ static int sap_decode_one_frame(void)
                 cm_release_pcm_buffer(PLAY_CODEC_ID, CODEC_OUTPUT, (void *)pcm_buf);
                 bytes_left = 0;
             }
-        #if SAP_FIX_DEVICE_POP_ENABLE
         }
-        else
-        {
-            //播放开头的预热帧直接丢弃，不送DAC播放
-            vPortFree((void*)pcm_buf);
-        }
-        #endif
 
         int bytes_used = sap_info.source_buf_bytes_left - bytes_left;
         sap_info.source_buf_bytes_left = bytes_left;
@@ -696,20 +747,22 @@ static int sap_decode_one_frame(void)
         sap_info.decode_frame_count += 1;
         sap_info.decode_err_count = 0;
         #if SAP_FIX_DEVICE_POP_ENABLE
-        if (sap_info.decode_frame_count == SAP_DISCARD_FRAME_NUM+2)
-        #else
-        if (sap_info.decode_frame_count == 3)
-        #endif
+        if (sap_interrupted_play ? sap_info.decode_frame_count == SAP_DISCARD_FRAME_NUM+2 : sap_info.decode_frame_count == 3)
         {
             // mprintf("\r\n-----start_codec\r\n");
             cm_start_codec(PLAY_CODEC_ID, CODEC_OUTPUT);
             cm_set_codec_mute(PLAY_CODEC_ID, CODEC_OUTPUT, 3, DISABLE);
-            #if SAP_FIX_DEVICE_POP_ENABLE
             //此时音频数据已从0幅值淡入，恢复DAC增益不会产生阶跃声
             cm_set_codec_dac_gain(PLAY_CODEC_ID, 0, smp_current_gain);
             last_gain = smp_current_gain;
-            #endif
         }
+        #else
+        if (sap_info.decode_frame_count == 3)
+        {
+            cm_start_codec(PLAY_CODEC_ID, CODEC_OUTPUT);
+            cm_set_codec_mute(PLAY_CODEC_ID, CODEC_OUTPUT, 3, DISABLE);
+        }
+        #endif
         ret = 1;
     }
     else
@@ -733,7 +786,7 @@ static int sap_decode_one_frame(void)
             if (++sap_info.decode_err_count > MP3_MAX_DECODE_ERR)
             { 
                 #if SAP_FIX_DEVICE_POP_ENABLE
-                if(sap_info.decode_frame_count >= SAP_DISCARD_FRAME_NUM+2)
+                if (sap_interrupted_play ? sap_info.decode_frame_count >= SAP_DISCARD_FRAME_NUM+2 : sap_info.decode_frame_count >= 3)
                 #else
                 if(sap_info.decode_frame_count >= 3)
                 #endif
@@ -748,7 +801,7 @@ static int sap_decode_one_frame(void)
         #endif
         {
             #if SAP_FIX_DEVICE_POP_ENABLE
-            if(sap_info.decode_frame_count >= SAP_DISCARD_FRAME_NUM+2)
+            if (sap_interrupted_play ? sap_info.decode_frame_count >= SAP_DISCARD_FRAME_NUM+2 : sap_info.decode_frame_count >= 3)
             #else
             if(sap_info.decode_frame_count >= 3)
             #endif
@@ -766,8 +819,11 @@ static int sap_stop_play_inner(int32_t play_cb_state)
 {
     int ret = 0;
     #if SAP_FIX_DEVICE_POP_ENABLE
-    //停止/打断播放前先把音量平滑淡出，再静音和关闭codec，避免信号被瞬间切断产生pop音
-    smp_fade_out_and_mute();
+    //打断停止时先平滑淡出再关codec，避免POP音；自然结束时音频已自然衰减，无需淡出
+    if (play_cb_state == -1)
+    {
+        smp_fade_out_and_mute();
+    }
     #endif
     cm_set_codec_mute(PLAY_CODEC_ID, CODEC_OUTPUT, 3, ENABLE);
     cm_stop_codec(PLAY_CODEC_ID, CODEC_OUTPUT);
@@ -783,10 +839,6 @@ static int sap_stop_play_inner(int32_t play_cb_state)
     #if NET_AUDIO_PLAY_BY_MP3
     sap_info.mp3_one_frame_size = 0;
     #endif
-    if(src_type == SAP_DATA_SRC_FLASH)
-    {
-        cias_send_cmd(LOCAL_AUDIO_PLAY_STOP, DEF_FILL);
-    }
 
     if(CI_SS_PLAY_STATE_PLAYING == ciss_get(CI_SS_PLAY_STATE))
     {
@@ -811,6 +863,15 @@ static int sap_stop_play_inner(int32_t play_cb_state)
     if (sap_info.play_end_callback)
     {
         sap_info.play_end_callback(play_cb_state);
+    }
+
+    if(src_type == SAP_DATA_SRC_STREAM)
+    {
+        cias_send_cmd(PLAY_TTS_END, DEF_FILL);
+    }
+    else
+    {
+        cias_send_cmd(LOCAL_AUDIO_PLAY_STOP, DEF_FILL);
     }
     return ret;
 }
@@ -838,10 +899,12 @@ static void task_simple_audio_player(void *pvParameters)
         BaseType_t rst = xQueueReceive(sap_info.msg_queue, &msg, wait_time);
         if (rst == pdTRUE) // If received a message from the message queue.
         {
+            uint8_t was_interrupted = 0;
             // Received a message.
             if (sap_info.state != SAP_STATE_IDLE)
             {
-                // stop last play.
+                // 当前有播放在进行 → 新 START 请求是"打断"
+                was_interrupted = 1;
                 sap_info.state = SAP_STATE_STOPPING;
                 sap_stop_play_inner(-1);
                 // mprintf("SAP_STATE_IDLE2\r\n");
@@ -852,12 +915,16 @@ static void task_simple_audio_player(void *pvParameters)
             if (msg.msg_id == SAP_MSG_START_PLAY)
             {
                 // start current play request.
+                #if SAP_FIX_DEVICE_POP_ENABLE
+                sap_interrupted_play = was_interrupted;
+                // mprintf("[SAP] START_PLAY interrupted=%d\r\n", sap_interrupted_play);
+                #endif
                 sap_info.state = SAP_STATE_STARTING;
                 audio_play_state = AUDIO_PLAY_STATE_START;
                 int rst = sap_start_play_inner(&msg);
                 if (rst != 0)
                 {
-                    // ci_logerr(LOG_AUDIO_PLAY, "start play failed,err %d!\n", rst);
+                    mprintf("start play failed,err %d!\n", rst);
                     sap_info.state = SAP_STATE_STOPPING;
                     sap_stop_play_inner(-1);
                     sap_info.state = SAP_STATE_IDLE;
@@ -870,8 +937,12 @@ static void task_simple_audio_player(void *pvParameters)
                     sap_info.state = SAP_STATE_PLAYING;
                     if (src_type == SAP_DATA_SRC_STREAM)
                     {
-                        #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3
+                        #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3 || NET_AUDIO_PLAY_BY_OPUS
                         gCiasAiotRunParam.cloud_play_state = CLOUD_DATA_PLAYING;
+                        if (!gCiasAiotFuncParam.upload_play_full_duplex)
+                        {
+                            gCiasAiotRunParam.half_duplex_cloud_starting = false;
+                        }
                         #endif
                     }
                     else if(src_type == SAP_DATA_SRC_FLASH)

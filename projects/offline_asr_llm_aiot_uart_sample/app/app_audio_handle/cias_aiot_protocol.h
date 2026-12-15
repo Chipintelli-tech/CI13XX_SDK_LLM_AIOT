@@ -16,9 +16,10 @@ typedef enum
 typedef enum
 {
     GET_AEC_GAIN_IDLE,                    /*!< 空闲 */
-    GET_AEC_GAIN_MIC,                     /*!< 开始获取MIC增益和speak 增益 */
-    GET_AEC_GAIN_REF,                     /*!< 开始获取REF增益 */
-    GET_AEC_GAIN_REF_THR,                 /*!< 开始获取REF阈值 */
+    GET_AEC_GAIN_MIC,                     /*!< 获取MIC增益：固定音量，减小mic增益直到能量<ENERGE_UP_THR */
+    GET_AEC_GAIN_REF,                     /*!< 获取REF增益：mic/2 < ref ≤ mic (不低于REF_PRE下限) */
+    GET_AEC_REF_THR,                      /*!< 获取REF最小门限值 */
+    GET_AEC_GAIN_DONE,                    /*!< 测试完成，输出结果并清状态 */
 }aec_gain_state;
 
 typedef struct
@@ -33,6 +34,7 @@ typedef struct
     bool     is_vad_on_flag;               //vad start
     bool     is_vad_force_on_flag;         //强制录音
     bool     is_vad_ending_flag;           //正在结束VAD标志
+    bool     half_duplex_cloud_starting;   //半双工模式云端播报正在开始
     volatile bool speex_compress_is_busy;       //speex正在压缩
     bool     pcm_upload_is_busy;          //pcm数据正在上传
     bool     compress_pcm_to_wifi_flag;    //开始压缩数据到WiFi标标志
@@ -45,9 +47,6 @@ typedef struct
     StreamBufferHandle_t pcm_debug_stream_buffer;       //pcm采音数据队列
 
     SemaphoreHandle_t  pcm_play_data_stream_semaphore;
-    QueueHandle_t opus_play_queue;         //opus播放数据队列
-    QueueHandle_t g722_play_queue;         //g722播放数据队列
-    uint8_t cur_audio_play_type;           //1-mp3 2-g722
    // QueueHandle_t pcm_compress_queue;      //pcm压缩数据队列
     QueueHandle_t pcm_upload_queue;        //pcm压缩后上传数据队列
     uint8_t  cur_local_asr_result;         //当前本地ASR识别结果
@@ -96,7 +95,6 @@ typedef struct
     bool  is_play_enter_wakeup_voice;               /*是否带播报音进入唤醒*/
 #if AUTO_GET_AEC_GAIN
     aec_gain_state  aec_gain_get_state;             /*获取增益状态*/
-    int8_t   aec_min_mic_gain;                   /*最小mic增益*/
 #endif
 #if IIS_CHANNEL_ENG_CALC_EANBLE
     bool     upload_factory_test_real_val_flag;     /*上传生产过程中的事实值*/  

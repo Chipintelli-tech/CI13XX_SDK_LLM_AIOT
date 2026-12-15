@@ -13,7 +13,7 @@
 #endif
 
 void uart_send_voice_init(void);
-void audio_debug_uart0_upload(int16_t *left, int16_t *right, ci_wrapfft_audio *p_wrapfft_audio);
+void audio_debug_uart_upload(int16_t *left, int16_t *right, ci_wrapfft_audio *p_wrapfft_audio);
 void audio_debug_uart_4ch_upload(ci_wrapfft_audio *p_wrapfft_audio);
 
 #ifdef __cplusplus

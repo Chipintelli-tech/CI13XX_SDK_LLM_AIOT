@@ -21,6 +21,7 @@ typedef enum
     FLASH_WRITE_OPERTATE = 1<<3,
     FLASH_ERASE_OPERTATE = 1<<4,
     FLASH_READ_UNIQUE_ID_OPERTATE = 1<<5,
+    FLASH_PROTECT_OPERTATE = 1<<6,
     // FLASH_OPERATE_MAX_NUM = 6,
 
     //中断里面请求的操作（主要是mailbox中断）

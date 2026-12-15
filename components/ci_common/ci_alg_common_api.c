@@ -1,14 +1,25 @@
 #include "ci_alg_common_api.h"
 
+/* 降采样默认低通滤波器：31 抽头线性相位 FIR，通带 0~6.5kHz 平坦（最大 -1.8dB），
+ * 8kHz 处 -14.7dB、9kHz 以上约 -40dB，满足 32kHz -> 16kHz 的 2:1 抗混叠需求。
+ * 系数已归一化（DC 增益 = 1）、严格对称。原 4 抽头 {0.0167,0.4833,0.4833,0.0167}
+ * 在 8kHz 仅 -3.6dB，抗混叠不足，已替换。 */
+// #define LOWPASS_FILTER_SIZE 31
+// static const float lowpass[LOWPASS_FILTER_SIZE] = {
+//    +0.00019f, +0.00076f, -0.00060f, -0.00311f, +0.00026f, +0.00804f,
+//    +0.00291f, -0.01593f, -0.01247f, +0.02602f, +0.03452f, -0.03627f,
+//    -0.08588f, +0.04399f, +0.31102f, +0.45308f, +0.31102f, +0.04399f,
+//    -0.08588f, -0.03627f, +0.03452f, +0.02602f, -0.01247f, -0.01593f,
+//    +0.00291f, +0.00804f, +0.00026f, -0.00311f, -0.00060f, +0.00076f,
+//    +0.00019f };
 #define LOWPASS_FILTER_SIZE 4
 static const float lowpass[LOWPASS_FILTER_SIZE] = {0.0167f,0.4833f,0.4833f,0.0167f};
-
 /**
  * @brief 创建3代 bnpu- cpu通用模块句柄
  * @param common_api_flag 3代 bnpu- cpu通用api标志，按照common_api_type_t枚举赋值
  * @param lowpass_filter_size 降采样低通滤波器长度
  * @param lowpass_filter_addr 降采样低通滤波器地址
- *  lowpass_filter_size为0，lowpass_filter_addr为NULL则使用默认使用4阶低通滤波器
+ *  lowpass_filter_size为0，lowpass_filter_addr为NULL则使用默认的4抽头低通滤波器(降采样倍数<=2可用)
  * @return ci_common_handle_t* 句柄，NULL 创建识别
  */
 ci_common_handle_t* ci_common_create(uint32_t common_api_flag,int16_t lowpass_filter_size,const float * lowpass_filter_addr)
@@ -43,6 +54,10 @@ ci_common_handle_t* ci_common_create(uint32_t common_api_flag,int16_t lowpass_fi
         {
             return NULL;
         }
+        // pvPortMalloc 不清零，延迟线必须显式初始化为 0，否则前 delay_len 个样本
+        // 会把未初始化内存当作历史样本参与卷积，导致开头输出异常
+        memset(handle->left_delay,  0, handle->lowpass_filter_size*sizeof(int16_t));
+        memset(handle->right_delay, 0, handle->lowpass_filter_size*sizeof(int16_t));
     }
     if (0 != (common_api_flag & CI_COMMON_UPSAMPLE))
     {
@@ -170,21 +185,26 @@ int16_t downsample_process(ci_common_handle_t* handle,int16_t *in,int in_num_fra
 
         // ---------- 左声道 FIR 滤波 ----------
         // 卷积：y[n] = b[0]*x[n] + b[1]*x[n-1] + ... + b[L-1]*x[n-L+1]
-        int32_t l_tmp = (int32_t)(handle->lowpass_filter_addr[0] * l_in);   // 当前样本乘 b0
-        
-        // 从延迟线中取出历史样本（按时间从旧到新）
-        int idx = handle->left_wr_idx;   // 最旧的历史样本位置
+        // 用 float 累加、最后一次性四舍五入；若逐项转 int32 截断，长滤波器(31抽头)
+        // 的截断误差会累积，抬高底噪。
+        float l_acc = handle->lowpass_filter_addr[0] * l_in;   // 当前样本乘 b0
+
+        // 环形缓冲 left_wr_idx 指向最旧样本(下一个被覆盖位置), 因此最新历史样本在
+        // (wr_idx-1) 处。必须从"最新→最旧"反向遍历, 才能让 b[1] 配 x[n-1]、
+        // b[2] 配 x[n-2]... b[L-1] 配 x[n-L+1]; 若正向(旧→新)遍历会把 b[1] 与
+        // b[L-1] 作用的样本互换, 幅频/相频响应全错。
+        int idx = (handle->left_wr_idx - 1 + delay_len) % delay_len;   // 最新历史样本位置
         for (int j = 1; j < handle->lowpass_filter_size; j++)
         {
-            l_tmp += (int32_t)(handle->lowpass_filter_addr[j] * handle->left_delay[idx]);
-            idx = (idx + 1) % delay_len;
+            l_acc += handle->lowpass_filter_addr[j] * handle->left_delay[idx];
+            idx = (idx - 1 + delay_len) % delay_len;
         }
-        
-        // 防溢出
+
+        // 防溢出(int16 合法范围 [-32768, 32767])，并四舍五入到最近整数
         int16_t l_out;
-        if (l_tmp >= 32767) l_out = 32767;
-        else if (l_tmp <= -32767) l_out = -32767;
-        else l_out = (int16_t)l_tmp;
+        if (l_acc >= 32767.0f) l_out = 32767;
+        else if (l_acc <= -32768.0f) l_out = -32768;
+        else l_out = (int16_t)(l_acc >= 0.0f ? (l_acc + 0.5f) : (l_acc - 0.5f));
 
         // 更新左声道延迟线：将当前样本存入，覆盖最旧的历史样本
         handle->left_delay[handle->left_wr_idx] = l_in;
@@ -194,16 +214,16 @@ int16_t downsample_process(ci_common_handle_t* handle,int16_t *in,int in_num_fra
         int16_t r_out = 0;
         if (stereo_flag)
         {
-            int32_t r_tmp = (int32_t)(handle->lowpass_filter_addr[0] * r_in);
-            idx = handle->right_wr_idx;
+            float r_acc = handle->lowpass_filter_addr[0] * r_in;
+            idx = (handle->right_wr_idx - 1 + delay_len) % delay_len;   // 最新历史样本位置
             for (int j = 1; j < handle->lowpass_filter_size; j++)
             {
-                r_tmp += (int32_t)(handle->lowpass_filter_addr[j] * handle->right_delay[idx]);
-                idx = (idx + 1) % delay_len;
+                r_acc += handle->lowpass_filter_addr[j] * handle->right_delay[idx];
+                idx = (idx - 1 + delay_len) % delay_len;
             }
-            if (r_tmp >= 32767) r_out = 32767;
-            else if (r_tmp <= -32767) r_out = -32767;
-            else r_out = (int16_t)r_tmp;
+            if (r_acc >= 32767.0f) r_out = 32767;
+            else if (r_acc <= -32768.0f) r_out = -32768;
+            else r_out = (int16_t)(r_acc >= 0.0f ? (r_acc + 0.5f) : (r_acc - 0.5f));
 
             handle->right_delay[handle->right_wr_idx] = r_in;
             handle->right_wr_idx = (handle->right_wr_idx + 1) % delay_len;

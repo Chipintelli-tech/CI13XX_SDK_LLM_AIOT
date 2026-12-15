@@ -18,6 +18,7 @@
 #include "ci130x_dma.h"
 #include "ci_flash_data_info.h"
 // #include "ci130x_audio_capture.h"
+#include "voice_module_uart_protocol_g3.h"
 #include "board.h"
 #include "ci130x_uart.h"
 #include "flash_manage_outside_port.h"
@@ -48,6 +49,7 @@
 #include "timers.h"
 #include "ci_agc.h"
 #include "user_config.h"
+#include "temporal_vad_api.h"
 #if !SIMPLE_AUDIO_PLAYER_ENABLE
 #include "audio_play_api.h"
 #include "audio_play_decoder.h"
@@ -138,8 +140,8 @@ static int platform_init(void)
  */
 static void welcome(void)
 {
-    ci_loginfo(LOG_USER,"\r\n");
-    ci_loginfo(LOG_USER,"\r\n");
+    mprintf("\r\n");
+    mprintf("\r\n");
     ci_loginfo(LOG_USER,"ci130x_sdk_%s_%s_%d.%d.%d Built-in\r\n",
                SDK_TYPE,SDK_PUB_TYPE,
                SDK_VERSION,SDK_SUBVERSION,SDK_REVISION);
@@ -225,12 +227,7 @@ static void ciss_param_init(void)
     #else
     ciss_set(CI_SS_TRA_DENOISE_EN, 0);
     #endif
-    #if USE_NN_VAD  //开启USE_NN_VAD
-    ciss_set(CI_SS_NN_VAD_EN, 1);
-    #else
-    ciss_set(CI_SS_NN_VAD_EN, 0);
-    #endif
-    
+
     #if USE_NN_DOA
     ciss_set(CI_SS_NN_DOA_EN, 1);
     #else
@@ -252,7 +249,10 @@ static void ciss_param_init(void)
     #else
     ciss_set(CI_SS_SED_EN, 0);
     #endif
-    
+
+    #if !OFFLINE_DUAL_MIC_ALG_SUPPORT && USE_AEC_MODULE
+    ciss_set(CI_SS_LEFT_REF_IS_USED, CODEC_RX_CHANNEL_FLAG);//模拟单麦单参考时是否使用左声道作为参考回路，默认参考回路是右声道
+    #endif
     // #if USE_AEC_MODULE&&USE_NN_DOA
     // ciss_set(CI_SS_AEC_WORK_STATE, 0);
     // ciss_set(CI_SS_DOA_WORK_STATE, 1);
@@ -267,7 +267,6 @@ static void ciss_param_init(void)
     // ciss_set(CI_SS_DOA_WORK_STATE, 1);
     // ciss_set(CI_SS_DOA_INIT_STATE, 1);
     // #endif
-	ciss_set(CI_SS_VOX_WORK_STATE, 1);
     ciss_set(CI_SS_VOX_VAD_CHECK,CI_SS_NN_VAD_IDLDE);
     ciss_set(CI_SS_ALG_DEBUG_STATE, 0);           //开启前端算法调试
     //注册语音前段信号处理模块
@@ -291,9 +290,9 @@ static void ciss_param_init(void)
     #endif
 
     #if REF_IN_FROM_INNER_CODEC
-    ciss_set(CI_SS_DMIC_AND_INNER_REF, true);
+    ciss_set(CI_SS_DMIC_AND_INNER_REF, CI_SS_DMIC_AEC_IDLE);
     #else
-    ciss_set(CI_SS_DMIC_AND_INNER_REF, false);
+    ciss_set(CI_SS_DMIC_AND_INNER_REF, CI_SS_DMIC_AEC_DIS);
     #endif
 
      /*DNN配置*/
@@ -302,6 +301,7 @@ static void ciss_param_init(void)
     ciss_set(CI_SS_DNN_HOST_CFG_READY, 1);      //需要在asr,降噪等dnn功能配置完后再ready
     ciss_set(CI_SS_AUDIO_IN_BUFFER_NUM, AUDIO_IN_BUFFER_NUM);  //2M模型，buffer至少设置为20
     ciss_set(CI_SS_DECODER_MIN_ACTIVE, DECODER_MIN_ACTIVE);
+    ciss_set(CI_SS_INTENT_NUM, 1);
     ciss_set(CI_SS_CHA_NUM, 1);
 
     
@@ -336,7 +336,10 @@ static void task_init(void *p_arg)
     cm_init();
     /* 注册录音codec */
     audio_in_codec_registe();
-
+    #if REF_IN_FROM_INNER_CODEC
+    ref_inner_codec_registe();
+    #endif
+    
     nuclear_com_init();
 
     /*各个通信组件的初始化*/
@@ -352,6 +355,10 @@ static void task_init(void *p_arg)
     ci_flash_data_info_init(DEFAULT_MODEL_GROUP_ID);
     extern ci_ssp_config_t ci_ssp;
     extern audio_capture_t audio_capture;
+    #if USE_NN_VAD
+    extern uint8_t nn_vad_set_sen(uint8_t sen,uint8_t aec_inc_db);
+    nn_vad_set_sen(NN_VAD_SENSITIVITY,NN_VAD_AEC_INC_BASE_DB);
+    #endif
     REMOTE_CALL(set_ssp_registe(&audio_capture, (ci_ssp_st*)&ci_ssp, sizeof(ci_ssp)/sizeof(ci_ssp_st)));
     REMOTE_CALL(set_freqvad_start_para_gain(VAD_SENSITIVITY));
 
@@ -376,7 +383,7 @@ static void task_init(void *p_arg)
     decoder_task_init_port();
     #endif
     xTaskCreate(audio_in_manage_inner_task, "audio_in_manage_inner_task", 300, NULL, 4, NULL);
-    #if AUDIO_PLAYER_ENABLE
+    #if USE_AUDIO_PLAYER_FMT
     /* 播放器任务 */
     audio_play_init();
     #endif

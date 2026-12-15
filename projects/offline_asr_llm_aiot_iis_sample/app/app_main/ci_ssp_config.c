@@ -17,7 +17,6 @@
 #include "ci_dereverb.h"
 #include "alc_auto_switch.h"
 #include "ci_adapt_aec.h"
-#include "ci_gcc_doa.h"
 #include "ci_nn_doa_init_param.h"
 #include "ci_pwk.h"
 #include "nn_denoise_api.h"
@@ -28,6 +27,7 @@
 #include "temporal_vad_api.h"
 #include "user_config.h"
 #include "noise_energy_estimation_api.h"
+#include "ci_gcc_doa_user.h"
 //采音板音频输出配置
 const iis_out_audio_config_t iis_out_audio_config =
 {
@@ -132,13 +132,15 @@ const gcc_doa_config_t gcc_doa_config =
 	//不可调参数
 	.alg_enable = true,
 	.samplerate = 16000,  //采样率
-	.corr_alpha = 0.1f,   //互相关矩阵平滑参数
-	.num_frebin = 15,     //挑选频点个数
+	.corr_alpha = 0.0f,   //互相关矩阵平滑参数
+	.num_frebin = 10,     //挑选频点个数
 	.reverb_miu = 0.1f,   //降混响算法的步长
 	.doa_resolut = 8,     //doa分辨率
 
 	//可调参数
 	.distance = GCC_DOA_MIC_DISTANCE,       //麦克风间距范围30~80mm 
+	.min_freq = GCC_DOA_MIN_FREQ,			//DOA算法使用的最小频点
+	.max_freq = GCC_DOA_MIN_FREQ + 70 ,		//DOA算法使用的最大频点
 	.denoise_en = GCC_DOA_DENOISE_EN,       //false:为不开启降噪，true:为开启降噪
 	.energy_thr = GCC_DOA_ENG_MIN_THR,      //能量阈值,范围0~1，建议步长为0.1    
 	/*麦间距(mm)对应的scale配置值如下所示
@@ -208,11 +210,20 @@ aec_config_t aec_config =
 	.aec_gain = 1.0f,							           //AEC算法处理后，软件乘一个固定增益值
 	.aec_enable_threshold = AEC_REF_ENG_MIN_THR,	       //参考信号最小门限阈值，低于该门限阈值，AEC不进行计算  2000.0f
 	.aec_control_mode = AEC_CTRL_MODE,                     //ENABLE_PLAYING_STATE_MODE:根据播报状态进行aec控制;  COMPUTE_REF_AMPL_MODE:根据参考幅值大小进行aec控制
-	.alc_off_codec_adc_gain_l = (int)AEC_PGA_GAIN_L,       //AEC工作时，左通道增益值
-    .alc_off_codec_adc_gain_r = (int)AEC_PGA_GAIN_R,       //AEC工作时，右通道增益值
-	.pre_codec_adc_gain_l = 	(int)PGA_GAIN_L,           //进入AEC工作前，左通道增益值
-	.pre_codec_adc_gain_r = 	(int)PGA_GAIN_R,           //进入AEC工作前，右通道增益值
+	#if REF_IN_FROM_INNER_CODEC
+	.alc_off_codec_adc_gain_l = (int)AEC_PDM_GAIN_L_R,     //AEC工作时，PDM左/右通道增益值
+    .alc_off_codec_adc_gain_r = (int)AEC_PGA_GAIN_R,       //AEC工作时，内部CODEC右通道增益值
+	.pre_codec_adc_gain_l = 	(int)PDM_GAIN_L_R,         //进入AEC工作前，PDM左/右通道增益值
+	.pre_codec_adc_gain_r = 	(int)PGA_GAIN_R,           //进入AEC工作前，内部CODEC右通道增益值
+	#else
+	.alc_off_codec_adc_gain_l = (int)AEC_PGA_GAIN_L,       //AEC工作时，内部CODEC左通道增益值
+    .alc_off_codec_adc_gain_r = (int)AEC_PGA_GAIN_R,       //AEC工作时，内部CODEC右通道增益值
+	.pre_codec_adc_gain_l = 	(int)PGA_GAIN_L,           //进入AEC工作前，内部CODEC左通道增益值
+	.pre_codec_adc_gain_r = 	(int)PGA_GAIN_R,           //进入AEC工作前，内部CODEC右通道增益值
+	#endif
 	.dtd_ratio = AEC_WIENER_RATIO,
+	.single_ratio = AEC_SINGLE_RATIO,
+	.double_ratio = AEC_DOUBLE_RATIO,
 };
 #endif
 //vox模块配置
@@ -229,20 +240,21 @@ vox_config_t vox_config =
 };
 #if USE_NN_VAD
 //nn vad模块配置
-tvad_config_t nn_vad_config = 
+nn_vad_config_t nn_vad_config = 
 {
-	.tvad_start_sen = NN_VAD_SENSITIVITY,			//灵敏度等级，设置0,1,2，对应低，中，高。灵敏度等级越高越灵敏;配合tvad_valid_num调试TVAD的灵敏度
 	.tvad_end_delay = NN_VAD_BACK_PORCH,			//后窗口大小， TD_VAD_ON2IDLE 最多持续的帧数 ；取值20~40
 	.vad_upload_mode = NN_VAD_VALID_CHECK_MODE,		//VAD语音有效性检查模型：1-前置检查，等待判断语音有效后，再回退语音上传 2-后置检查，优先实时上传语音，检查有效性结果后通知WIFI端
 	.tvad_valid_num = NN_VAD_VALID_NUM,    			//TD_VAD_ON 状态的至少满足的有效帧数 ，低于该阈值识别结果无效 
-	.tvad_on_timeout = NN_VAD_TIMEOUT_VALUE *100,		//vad on连续持续帧数，每帧10ms
-	#if NN_VAD_TIMEOUT_CHECK_ENABLE					// vad算法内部是否进行超时检测
+	.tvad_on_timeout = NN_VAD_TIMEOUT_VALUE *62,	//VAD on连续持续帧数，每帧16ms
+	#if NN_VAD_TIMEOUT_CHECK_ENABLE					// VAD算法内部是否进行超时检测
 	.tvad_timeout_enable = true,		
 	#else
 	.tvad_timeout_enable = false,
 	#endif
-	.tvad_min_speech_db = NN_VAD_MIN_SPEECH_DB,		//最小人声能量,根据mic增益调增,推荐范围35db~50db（对应真实人声40~45db），越小支持的拾音越远； 
-													//该数值和mic 灵敏度和codec的增益配置相关，mic灵敏度越大，codec增益配置大，该数值需要调高一点；反之需要调小增益
+	.tvad_min_speech_en = 0.0f,								//最小人声能量,根据灵敏度配置
+	.tvad_long_base_en = 0.0f,   							//长时基础能量,根据灵敏度配置
+	.tvad_aec_long_base_offset = 0.0f,						//AEC期间基础长时能量偏移
+	.tvad_mark_enable = 0,					        		//降噪后数据的vad的标签使能：0-关闭标签 1-外部应用层vad标签 2-内网vad算法标签
 };
 #endif
 

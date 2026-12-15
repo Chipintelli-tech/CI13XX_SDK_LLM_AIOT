@@ -201,7 +201,7 @@ void audio_pre_rslt_upload_by_iis(int16_t *left, int16_t *right, ci_wrapfft_audi
         #endif
         for (int i = 0; i < num; i++)
         {     
-            if (gCiasAiotFuncParam.upload_audio_by_denoise) // 上传降噪音频，目前AEC时不进行降噪
+            if (gCiasAiotFuncParam.upload_audio_by_denoise) // 上传降噪音频
             {
                 #if (UP_DOWN_ENABLE)
                 g_frame_tmp[2 * i] = left[i];   
@@ -213,8 +213,7 @@ void audio_pre_rslt_upload_by_iis(int16_t *left, int16_t *right, ci_wrapfft_audi
             }
             else
             {
-                if(ciss_get(CI_SS_AEC_WORK_STATE)) 
-                {
+                #if !USE_NN_DENOISE 
                     #if (UP_DOWN_ENABLE)
                     g_frame_tmp[2 * i] = left[i];   
                     g_frame_tmp[2 * i + 1] = right[i];
@@ -222,9 +221,7 @@ void audio_pre_rslt_upload_by_iis(int16_t *left, int16_t *right, ci_wrapfft_audi
                     pcm_data_p[2 * i] = left[i];   
                     pcm_data_p[2 * i + 1] = right[i];
                     #endif
-                }
-                else
-                {
+                #else
                     #if (UP_DOWN_ENABLE)
                     g_frame_tmp[2 * i] = p_wrapfft_audio->asr_src_data[i]; //降噪进行时使用降噪前的数据
                     g_frame_tmp[2 * i + 1] = p_wrapfft_audio->asr_src_data[i];
@@ -232,7 +229,7 @@ void audio_pre_rslt_upload_by_iis(int16_t *left, int16_t *right, ci_wrapfft_audi
                     pcm_data_p[2 * i] = p_wrapfft_audio->asr_src_data[i];   //降噪进行时使用降噪前的数据
                     pcm_data_p[2 * i + 1] = p_wrapfft_audio->asr_src_data[i];
                     #endif
-                }
+                #endif
             }
         }
         #if (UP_DOWN_FLAG == 1)
@@ -268,23 +265,20 @@ void audio_pre_rslt_upload_by_hpout(int16_t *left, int16_t *right, ci_wrapfft_au
         int16_t *pcm_data_p_cpy = (int16_t *)write_pcm_addr_cpy;
         for (int i = 0; i < num; i++)
         {
-            if (gCiasAiotFuncParam.upload_audio_by_denoise) // 上传降噪音频，目前AEC时不进行降噪
+            if (gCiasAiotFuncParam.upload_audio_by_denoise) // 上传降噪音频
             {
-                pcm_data_p_cpy[2 * i] = right[i];   
+                pcm_data_p_cpy[2 * i] = left[i];   
                 pcm_data_p_cpy[2 * i + 1] = right[i];
             }
             else
             {
-                if(ciss_get(CI_SS_AEC_WORK_STATE)) 
-                {
-                    pcm_data_p_cpy[2 * i] = right[i];   
+                #if !USE_NN_DENOISE 
+                    pcm_data_p_cpy[2 * i] = left[i];   
                     pcm_data_p_cpy[2 * i + 1] = right[i];
-                }
-                else
-                {
+                #else
                     pcm_data_p_cpy[2 * i] = p_wrapfft_audio->asr_src_data[i];   //降噪进行时使用降噪前的数据
                     pcm_data_p_cpy[2 * i + 1] = p_wrapfft_audio->asr_src_data[i];
-                }
+                #endif
             }
         }
         cm_write_codec(PLAY_CODEC_ID, (void *)write_pcm_addr_cpy, 0);
@@ -341,7 +335,7 @@ void audio_pre_rslt_upload_by_uart(int16_t *left, int16_t *right, ci_wrapfft_aud
 #if AUDIO_DATA_UPLOAD_BY_UART
     if (!gCiasAiotFuncParam.upload_play_full_duplex)
     {
-        if (CI_SS_PLAY_STATE_PLAYING == ciss_get(CI_SS_PLAY_STATE))
+        if (CI_SS_PLAY_STATE_IDLE != ciss_get(CI_SS_PLAY_STATE))
         {
             return;
         }
@@ -351,7 +345,11 @@ void audio_pre_rslt_upload_by_uart(int16_t *left, int16_t *right, ci_wrapfft_aud
 #else
     // mprintf("gCiasAiotRunParam.is_wake_up_flag = %d\r\n", gCiasAiotRunParam.is_wake_up_flag);
     // mprintf("gCiasAiotRunParam.stop_collect_pcm_flag = %d\r\n", gCiasAiotRunParam.stop_collect_pcm_flag);
+#if NN_VAD_DEAL_WAKED_ENABLE
     if (gCiasAiotRunParam.is_wake_up_flag && !gCiasAiotRunParam.stop_collect_pcm_flag)
+#else
+    if (!gCiasAiotRunParam.stop_collect_pcm_flag)
+#endif
 #endif
     {
         if (gCiasAiotRunParam.is_vad_on_flag)
@@ -364,7 +362,7 @@ void audio_pre_rslt_upload_by_uart(int16_t *left, int16_t *right, ci_wrapfft_aud
 
             for (int i = 0; i < (PCM_MSG_STREAM_NUM - NN_VAD_FRONT_PORCH); i++)
             {
-                int rx_size = xStreamBufferReceiveFromISR(gCiasAiotRunParam.pcm_compress_stream_buffer, speex_src_temp_buf, PCM_ALG_FRAME_LEN, pdMS_TO_TICKS(5));
+                int rx_size = xStreamBufferReceiveFromISR(gCiasAiotRunParam.pcm_compress_stream_buffer, speex_src_temp_buf, PCM_ALG_FRAME_LEN, NULL);
                 if (rx_size != PCM_ALG_FRAME_LEN)
                 {
                     mprintf("roll back pcm_compress_stream_buf rcv error1\r\n");
@@ -381,20 +379,17 @@ void audio_pre_rslt_upload_by_uart(int16_t *left, int16_t *right, ci_wrapfft_aud
             BaseType_t xHigherPriorityTaskWoken = pdFALSE;
             uint8_t *p_upload_src = NULL;
 
-            if (gCiasAiotFuncParam.upload_audio_by_denoise) // 上传降噪音频，目前AEC时不进行降噪
+            if (gCiasAiotFuncParam.upload_audio_by_denoise) // 上传降噪音频
             {
                 ret = xStreamBufferSendFromISR(gCiasAiotRunParam.pcm_compress_stream_buffer, (int8_t *)right, PCM_ALG_FRAME_LEN, &xHigherPriorityTaskWoken);
             }
             else
             {
-                if(ciss_get(CI_SS_AEC_WORK_STATE)) 
-                {
+                #if !USE_NN_DENOISE 
                     p_upload_src = right;
-                }
-                else
-                {
+                #else
                     p_upload_src = p_wrapfft_audio->asr_src_data;   //降噪进行时使用降噪前的数据
-                }
+                #endif
                 //上传降噪之前，AEC处理后的数据
                 ret = xStreamBufferSendFromISR(gCiasAiotRunParam.pcm_compress_stream_buffer, (int8_t *)p_upload_src, PCM_ALG_FRAME_LEN, &xHigherPriorityTaskWoken);
             }
@@ -498,7 +493,7 @@ void audio_pre_rslt_write_data(int16_t *left, int16_t *right, uint32_t wrapfft_a
 #if DEBUG_AUDIO_4CH_UART_UPLOAD_EN
     audio_debug_uart_4ch_upload(p_wrapfft_audio);
 #else
-    audio_debug_uart0_upload(left, right, p_wrapfft_audio);
+    audio_debug_uart_upload(left, right, p_wrapfft_audio);
 #endif
 #endif
 #if IIS_CHANNEL_ENG_CALC_EANBLE

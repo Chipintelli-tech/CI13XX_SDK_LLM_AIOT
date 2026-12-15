@@ -28,7 +28,7 @@ for %%i in (asr\*) do (
 
 			for /f %%a in ('echo prompt $E ^| cmd') do set "ESC=%%a"
 
-			echo !ESC![31mæ–‡ä»¶%%iæ ¼å¼é”™è¯¯,è¯·æ£€æŸ¥æ˜¯å¦ä½¿ç”¨äº†æ­£ç¡®ç‰ˆæœ¬çš„æ¨¡å‹æ–‡ä»¶!ESC![0m
+			echo !ESC![31mÎÄ¼ş%%i¸ñÊ½´íÎó,Çë¼ì²éÊÇ·ñÊ¹ÓÃÁËÕıÈ·°æ±¾µÄÄ£ĞÍÎÄ¼ş!ESC![0m
 
 			set LF=^
 
@@ -36,7 +36,7 @@ for %%i in (asr\*) do (
 
 
 
-			cscript !TOOLS_PATH!\message_box.vbs "åˆ†åŒºæ–‡ä»¶åˆæˆå¤±è´¥!LF!æ–‡ä»¶%%iæ ¼å¼é”™è¯¯, !LF!è¯·æ£€æŸ¥æ˜¯å¦ä½¿ç”¨äº†æ­£ç¡®ç‰ˆæœ¬çš„æ¨¡å‹æ–‡ä»¶ã€‚" "åˆæˆåˆ†åŒºbinæ–‡ä»¶"
+			cscript !TOOLS_PATH!\message_box.vbs "·ÖÇøÎÄ¼şºÏ³ÉÊ§°Ü!LF!ÎÄ¼ş%%i¸ñÊ½´íÎó, !LF!Çë¼ì²éÊÇ·ñÊ¹ÓÃÁËÕıÈ·°æ±¾µÄÄ£ĞÍÎÄ¼ş¡£" "ºÏ³É·ÖÇøbinÎÄ¼ş"
 
 			goto:eof
 
@@ -48,7 +48,7 @@ for %%i in (asr\*) do (
 %TOOLS_PATH%\ci-tool-kit.exe merge asr-file -i asr
 
 echo make user_code.bin
-@REM ç®—æ³•åº“ç”±å·¥ç¨‹ç¼–è¯‘æ—¶ç”Ÿæˆåœ¨æœ¬å·¥ç¨‹æ ¹ç›®å½•(app çš„ä¸Šä¸€çº§ç›®å½•), æ¯ä¸ªå·¥ç¨‹ç‹¬ç«‹
+@REM Ëã·¨¿âÓÉ¹¤³Ì±àÒëÊ±Éú³ÉÔÚ±¾¹¤³Ì¸ùÄ¿Â¼(app µÄÉÏÒ»¼¶Ä¿Â¼), Ã¿¸ö¹¤³Ì¶ÀÁ¢
 copy ..\ci130x_asr_alg_bnpu.a user_code\[1]code.bin
 %TOOLS_PATH%\ci-tool-kit.exe merge user-file -i user_code
 del user_code\[1]code.bin
@@ -61,12 +61,12 @@ echo make dnn
 @REM		for /f %%j in ('%SDK_PATH%\tools\build-tools\bin\busybox head -c 4 !valid_file2!') do set head_flag2=%%j
 @REM		if  "!head_flag2!" neq "MOD2" (
 @REM			for /f %%a in ('echo prompt $E ^| cmd') do set "ESC=%%a"
-@REM			echo !ESC![31mæ–‡ä»¶%%kæ ¼å¼é”™è¯¯,è¯·æ£€æŸ¥æ˜¯å¦ä½¿ç”¨äº†æ­£ç¡®ç‰ˆæœ¬çš„æ¨¡å‹æ–‡ä»¶!ESC![0m
+@REM			echo !ESC![31mÎÄ¼ş%%k¸ñÊ½´íÎó,Çë¼ì²éÊÇ·ñÊ¹ÓÃÁËÕıÈ·°æ±¾µÄÄ£ĞÍÎÄ¼ş!ESC![0m
 @REM			echo !ESC![31m!head_flag2!!ESC![0m
 @REM			set LF=^
 @REM
 @REM
-@REM			cscript !TOOLS_PATH!\message_box.vbs "åˆ†åŒºæ–‡ä»¶åˆæˆå¤±è´¥!LF!æ–‡ä»¶%%kæ ¼å¼é”™è¯¯, !LF!è¯·æ£€æŸ¥æ˜¯å¦ä½¿ç”¨äº†æ­£ç¡®ç‰ˆæœ¬çš„æ¨¡å‹æ–‡ä»¶ã€‚" "åˆæˆåˆ†åŒºbinæ–‡ä»¶"
+@REM			cscript !TOOLS_PATH!\message_box.vbs "·ÖÇøÎÄ¼şºÏ³ÉÊ§°Ü!LF!ÎÄ¼ş%%k¸ñÊ½´íÎó, !LF!Çë¼ì²éÊÇ·ñÊ¹ÓÃÁËÕıÈ·°æ±¾µÄÄ£ĞÍÎÄ¼ş¡£" "ºÏ³É·ÖÇøbinÎÄ¼ş"
 @REM			goto:eof
 @REM		)
 @REM	)
@@ -100,27 +100,34 @@ if exist "pcm" (
     rd /s /q pcm >nul
 )
 
-echo è¯·é€‰æ‹©æ’­æŠ¥éŸ³éŸ³é¢‘æ ¼å¼:
-@REM echo 1. adpcm (é»˜è®¤æ ¼å¼,å‹ç¼©æ¯”4:1,éŸ³è´¨ä¸€èˆ¬,è§£ç å™¨å°,è§£ç è¿ç®—é‡å°)
-@REM echo 2. pcm   (æ— å‹ç¼©,å ç”¨flashç©ºé—´è¾ƒå¤§,éŸ³è´¨å¥½,æ— è§£ç å™¨,æ— è§£ç è¿ç®—)
-@REM echo 3. flac  (å‹ç¼©æ¯”å¤§çº¦3:1,éŸ³è´¨å¥½,è§£ç å™¨å°,è§£ç è¿ç®—é‡ç•¥å¤§äºadpcm)
-@REM echo 4. mp3    (å‹ç¼©æ¯”å¤§çº¦10:1,éŸ³è´¨è¾ƒå¥½,è§£ç å™¨è¾ƒå¤§,è§£ç è¿ç®—é‡å¤§)
-@REM echo 5. opus   (å‹ç¼©æ¯”å¤§çº¦16:1,éŸ³é¢‘è´¨é‡ä¸€èˆ¬,è§£ç å™¨å°)
-@REM set fmt=4
-set fmt=4
-@REM set /p fmt=default=4:
+:select_voice_fmt
+echo ÇëÑ¡Ôñ²¥±¨ÒôÒôÆµ¸ñÊ½:
+@REM echo 1. adpcm (Ä¬ÈÏ¸ñÊ½,Ñ¹Ëõ±È4:1,ÒôÖÊÒ»°ã,½âÂëÆ÷Ğ¡,½âÂëÔËËãÁ¿Ğ¡)
+@REM echo 2. pcm   (ÎŞÑ¹Ëõ,Õ¼ÓÃflash¿Õ¼ä½Ï´ó,ÒôÖÊºÃ,ÎŞ½âÂëÆ÷,ÎŞ½âÂëÔËËã)
+@REM echo 3. flac  (Ñ¹Ëõ±È´óÔ¼3:1,ÒôÖÊºÃ,½âÂëÆ÷Ğ¡,½âÂëÔËËãÁ¿ÂÔ´óÓÚadpcm)
+echo 1. mp3   (Ñ¹Ëõ±È´óÔ¼10:1,ÒôÖÊ½ÏºÃ,½âÂëÆ÷½Ï´ó,½âÂëÔËËãÁ¿´ó)
+echo 2. opus  (Ñ¹Ëõ±È´óÔ¼16:1,ÒôÆµÖÊÁ¿Ò»°ã,½âÂëÆ÷Ğ¡)
+set "fmt="
+set /p "fmt=ÇëÊäÈëĞòºÅ(Ö±½Ó»Ø³µÄ¬ÈÏ1): "
+if not defined fmt set "fmt=1"
+echo !fmt!|findstr /r "^[1-2]$" >nul
+if errorlevel 1 (
+	echo ÊäÈëÎŞĞ§:ÇëÊäÈë 1 ~ 2 Ö®¼äµÄÊı×Ö
+	goto:select_voice_fmt
+)
 
-echo %fmt%
+echo ÒÑÑ¡ÔñÒôÆµ¸ñÊ½ĞòºÅ: !fmt!
 
-if %fmt% == 1 (
-	if not exist "adpcm" (
-		mkdir "adpcm"
-	)
-	for /d %%i in (*) do (
-		echo %%i | findstr "\[.*\].*" > nul && call:to_adpcm adpcm %%i
-	)
-	..\%TOOLS_PATH%\group_merge.exe -i adpcm -o ..\voice
-) else if %fmt% equ 4 (
+@REM if %fmt% == 1 (
+@REM	if not exist "adpcm" (
+@REM		mkdir "adpcm"
+@REM	)
+@REM	for /d %%i in (*) do (
+@REM		echo %%i | findstr "\[.*\].*" > nul && call:to_adpcm adpcm %%i
+@REM	)
+@REM	..\%TOOLS_PATH%\group_merge.exe -i adpcm -o ..\voice
+@REM ) else 
+    if %fmt% equ 1 (
 	if not exist "mp3" (
 		mkdir "mp3"
 	)
@@ -132,23 +139,23 @@ if %fmt% == 1 (
 	..\%TOOLS_PATH%\ci-tool-kit ID3-editor --input-dir mp3
 	..\%TOOLS_PATH%\ci-tool-kit merge user-file -i mp3 -o mp3
 	move mp3\mp3.bin .\voice.bin
-) else if %fmt% equ 3 (
-	if not exist "flac" (
-		mkdir "flac"
-	)
-	for /d %%i in (*) do (
-		echo %%i | findstr "\[.*\].*" > nul && call:to_flac flac %%i
-	)
-	..\%TOOLS_PATH%\group_merge.exe -i flac -o ..\voice
+@REM ) else if %fmt% equ 3 (
+@REM	if not exist "flac" (
+@REM		mkdir "flac"
+@REM	)
+@REM	for /d %%i in (*) do (
+@REM		echo %%i | findstr "\[.*\].*" > nul && call:to_flac flac %%i
+@REM	)
+@REM	..\%TOOLS_PATH%\group_merge.exe -i flac -o ..\voice
+@REM ) else if %fmt% equ 2 (
+@REM	if not exist "pcm" (
+@REM		mkdir "pcm"
+@REM	)
+@REM	for /d %%i in (*) do (
+@REM		echo %%i | findstr "\[.*\].*" > nul && call:to_pcm pcm %%i
+@REM	)
+@REM	..\%TOOLS_PATH%\group_merge.exe -i pcm -o ..\voice
 ) else if %fmt% equ 2 (
-	if not exist "pcm" (
-		mkdir "pcm"
-	)
-	for /d %%i in (*) do (
-		echo %%i | findstr "\[.*\].*" > nul && call:to_pcm pcm %%i
-	)
-	..\%TOOLS_PATH%\group_merge.exe -i pcm -o ..\voice
-) else if %fmt% equ 5 (
 	if not exist "opus" (
 		mkdir "opus"
 	)
@@ -156,11 +163,12 @@ if %fmt% == 1 (
 	@REM 	echo %%i | findstr "\[.*\].*" > nul && call:to_opus opus %%i
 	@REM )
 	@REM ..\%TOOLS_PATH%\group_merge.exe -i opus -o ..\voice
+	..\%TOOLS_PATH%\wav2opus.exe src opus
 	..\%TOOLS_PATH%\ci-tool-kit merge user-file -i opus -o opus
 	move opus\opus.bin .\voice.bin
 ) else (
 
-	echo error: ä¸æ”¯æŒçš„éŸ³é¢‘æ ¼å¼
+	echo error: ²»Ö§³ÖµÄÒôÆµ¸ñÊ½
 
 )
 

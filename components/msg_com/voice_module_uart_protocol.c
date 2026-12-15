@@ -25,7 +25,6 @@
 #endif
 // #include "flash_rw_process.h"
 #include "asr_api.h"
-#include "firmware_updater.h"
 #include <string.h>
 #include <stdlib.h>
 #include "romlib_runtime.h"

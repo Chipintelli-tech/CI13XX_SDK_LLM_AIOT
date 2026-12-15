@@ -6,7 +6,11 @@ BUILD_DIR := build
 # 算法功能配置文件: 上层工程编译时传入(即该工程 app 目录下的 user_alg_config.mk),
 # 单独编译本工程(不指定该变量)时回退到 SDK 公共配置
 #USER_ALG_CONFIG_MK ?= $(SDK_PATH)/system/user_alg_config.mk
-include $(USER_ALG_CONFIG_MK)
+# make 的 include 以空白切分文件名, 路径中若带空格(如 SDK 位于 ".../23 1")必须
+# 转义成 \ 空格, 否则文件名被截断成两个, 报 No rule to make target '1/projects/...'
+empty :=
+space := $(empty) $(empty)
+include $(subst $(space),\$(space),$(USER_ALG_CONFIG_MK))
 # BNPU 端算法内存占用统计(与 MCU 工程共用同一套内存布局)
 include $(SDK_PATH)/utils/alg_sram_layout.mk
 include $(SDK_PATH)/utils/common_head.mk

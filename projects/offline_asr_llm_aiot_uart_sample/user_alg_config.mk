@@ -26,9 +26,9 @@ USE_IIS_RECORD    := 0
 #只开识别算法, 只开ASR识别算法HOST END基地址
 SDK_ALG_PRO_SRAM_HOST_NOT_ALG_END_ADDR = 0x1FFD3000
 #AEC算法算法在BNPU端消耗的内存
-AEC_USE_BNPU_SRAM_SIZE	= 30*1024
+AEC_USE_BNPU_SRAM_SIZE    = 28*1024
 #自学习算法在BNPU端消耗的内存
-CWSL_USE_BNPU_SRAM_SIZE	= 0*1024
+CWSL_USE_BNPU_SRAM_SIZE    = 0*1024
 #NN降噪算法在NPU端消耗的内存
 NN_DENOISE_USE_BNPU_SRAM_SIZE = 47*1024
 #TVAD算法在NPU端内存消耗
@@ -41,9 +41,9 @@ GCC_DOA_USE_BNPU_SRAM_SIZE = 23*1024
 IIS_RECORD_USE_BNPU_SRAM_SIZE = 0*1024
 
 
-############################(注意:设置变量值后面不能有空格，只能是0/1/2...)###########################
-#---AIOT 音频上行压缩类型		0-null(不进行语音上传，消耗75KB内存)  1-speex  2-opus 3-g722  4-pcm
+############################(注意:设置变量值后面不能有空格，只能是0/1/2/3/4)###########################
+#---AIOT 音频上行压缩类型        0-null(不进行语音上传，可节约75KB内存)  1-speex  2-opus 3-g722  4-pcm
 AIOT_AUDIO_COMPRESS_TYPE       := 1
-#---AIOT 音频下行解压缩类型		0-null(不进行音频下行播报，消耗4KB内存)  1-mp3  2-g722  3-pcm
+#---AIOT 音频下行解压缩类型        0-null(不进行音频下行播报，可节约4KB内存)  1-mp3  2-opus 3-g722  4-pcm
 AIOT_AUDIO_DECOMPRESS_TYPE     := 1
 ####################################################################################################

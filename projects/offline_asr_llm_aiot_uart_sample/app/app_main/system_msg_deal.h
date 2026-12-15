@@ -13,6 +13,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "voice_module_uart_protocol_g1.h"
+#include "voice_module_uart_protocol_g3.h"
 #include "voice_module_uart_protocol.h"
 #include "i2c_protocol_module.h"
 #include "ci_nlp.h"

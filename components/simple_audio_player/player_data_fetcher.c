@@ -34,7 +34,7 @@ void pdf_cloud_pre_init(uint32_t buffer_size)
         data_fetch_task_info.data_buffer = xStreamBufferCreate(buffer_size, 1);
         if(!data_fetch_task_info.data_buffer)
         {
-            ci_logerr(CI_LOG_ERROR, "not enough memory\n");
+            mprintf("not enough memory data_buffer\n");
         }    
     }
 }
@@ -56,7 +56,7 @@ int pdf_init(src_data_info_t *src_data_info)
         data_fetch_task_info.data_buffer = xStreamBufferCreate(src_data_info->buffer_size, 1);
         if(!data_fetch_task_info.data_buffer)
         {
-            ci_logerr(CI_LOG_ERROR, "not enough memory\n");
+            mprintf("not enough memory data_buffer\n");
             return 1;
         } 
     }
@@ -121,7 +121,7 @@ void task_data_fetch(void *pvParameters)
                 xSemaphoreGive( fetch_sem );//给出互斥量
                 data_fetch_task_info.data_offset += read_size;
             }
-            #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3
+            #if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_G722 || NET_AUDIO_PLAY_BY_MP3 || NET_AUDIO_PLAY_BY_OPUS
             else
             {
                 size_t read_size = (space_size >= data_fetch_task_info.src_data_info.request_block_size) ? data_fetch_task_info.src_data_info.request_block_size : space_size;
@@ -153,10 +153,6 @@ void task_data_fetch(void *pvParameters)
                                 ciss_set(CI_SS_PLAY_STATE, CI_SS_PLAY_STATE_IDLE); // 设置播放结束
                                 #endif
                             }
-                            if (!gCiasAiotFuncParam.upload_play_full_duplex)
-                            {
-                                ciss_set(CI_SS_VOX_WORK_STATE, 1); // 开启vox vad计算
-                            }
                             gCiasAiotRunParam.request_play_try_count = 0;
                             gCiasAiotRunParam.play_cloud_data_flag = false;
                             gCiasAiotRunParam.request_play_data_flag = false;
@@ -169,20 +165,6 @@ void task_data_fetch(void *pvParameters)
                                 gCiasAiotRunParam.cloud_play_state = CLOUD_PLAYING_DATA_WITING_TIMEOUT;
                             }
                             gCiasAiotRunParam.stop_collect_pcm_flag = false;
-                            int try_count = 30;
-                            while(try_count--)   //等待播放状态同步完成
-                            {
-                                if(sap_get_state() == SAP_STATE_IDLE)
-                                {
-                                    break;
-                                }
-                                else
-                                {
-                                    mprintf("===wait audio play over\r\n");
-                                    vTaskDelay(pdMS_TO_TICKS(10));
-                                }
-                            }
-                            cias_send_cmd(PLAY_TTS_END, DEF_FILL);
                         }
                     }
                     // taskENTER_CRITICAL();
@@ -223,7 +205,7 @@ void task_data_fetch(void *pvParameters)
             #endif
             // 更新剩余数据大小
             left_size = data_fetch_task_info.src_data_info.data_size - data_fetch_task_info.data_offset;
-            // ci_logdebug(LOG_AUDIO_PLAY, "pdf left %d bytes\n", left_size);
+            // ci_loginfo(LOG_AUDIO_PLAY, "pdf left %d bytes\n", left_size);
         }
         else
         {

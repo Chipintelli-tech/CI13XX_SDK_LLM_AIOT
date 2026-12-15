@@ -38,6 +38,8 @@ typedef struct
     int pre_codec_adc_gain_r;
     aec_control_mode_t aec_control_mode ;
     float dtd_ratio;//coh比例系数
+    float single_ratio;//单讲强度系数
+    float double_ratio;//双讲强度系数
 }aec_config_t;
 
  
@@ -87,7 +89,7 @@ extern "C" {
      * @param fft_out           AEC处理信号的频域输出;
      * @return int              0: AEC算法处理模块正常运行；其它：AEC算法处理过程出现异常.
      */
-    int ci_adapt_aec_deal(void* handle, float** fft_mic_in, float** fft_ref_in, float** fft_out, float* fft_out_vad);
+    int ci_adapt_aec_deal(void* handle, float** fft_mic_in, float** fft_ref_in, float** fft_out);
     void set_nlp_flag_api(int flag);
     void set_para_api(int alpha_l, int deta_d);
    

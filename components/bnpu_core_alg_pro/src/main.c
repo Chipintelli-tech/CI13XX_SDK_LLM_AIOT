@@ -58,6 +58,12 @@ static void hardware_default_init(void)
 	enable_mcycle_minstret();
 
 	init_platform();
+
+    //DMA通道中断开启
+    scu_set_dma_mode(DMAINT_SEL_CHANNEL0);
+
+    extern void flash_init_to_xip(void);
+    flash_init_to_xip();
 }
 
 
@@ -113,17 +119,11 @@ extern TaskHandle_t nn_and_flash_task_handle;
 
 static void task_init(void *p_arg)
 {
-    //DMA通道中断开启
-    scu_set_dma_mode(DMAINT_SEL_CHANNEL0);
-
     //复位NPU
     scu_set_device_gate(HAL_NPU_BASE,ENABLE);
     scu_set_device_reset(HAL_NPU_BASE);
     scu_set_device_reset_release(HAL_NPU_BASE);
     npu_load_w_int_en(ENABLE);
-
-    extern void flash_init_to_xip(void);
-    flash_init_to_xip();
 
 	//TODO 是否应该放在这里
     //nuclear_com_init需在mailboxboot_sync之前

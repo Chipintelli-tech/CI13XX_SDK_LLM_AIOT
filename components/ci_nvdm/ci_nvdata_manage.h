@@ -36,8 +36,13 @@ extern "C"{
 #define NVDATA_ID_VP_MOULD_INFO         0xA0000001 /*VP mould addr*/
 
 #define NVDATA_ID_USER_START            0x60000001 /*Start ID for user define. The ID user defined mast greater than this.*/
+
 /*Add user ID here */
-#define NVDATA_ID_OTA_MCU_STATUS        0x80000001 
+#define NVDATA_ID_USER_WAKEUP_NET		    0x60000004 /*Default wake word network when multi-wake-word switching*/
+
+#define NVDATA_ID_OTA_MCU_STATUS        0x80000001 /*OTA 标记NV地址*/
+#define NVDATA_ID_OTA_RESUME_INFO       0x80000002 /*OTA 断点续传信息*/
+#define NVDATA_ID_OTA_WAKEUP_BACKUP     0x80000003 /*OTA 分区备份地址*/
 #define NVDATA_ID_USER_END              0xF0000000 /*End ID for user define. The ID user defined mast smaller than this.*/
 
 //#define CINV_FLASH_BASE_ADDR        (0x7F0000)      //xiang.x:use the last 64k flash when test

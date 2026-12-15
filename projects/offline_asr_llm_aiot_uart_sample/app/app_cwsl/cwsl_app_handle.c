@@ -21,6 +21,7 @@ typedef struct cwsl_reg_asr_struct
     int reg_play_id;        // 学习提示播报音ID
 }cwsl_reg_asr_struct_t;
 
+///insert-cwsl-cmd-learn-id-start
 const cwsl_reg_asr_struct_t reg_cmd_list[]=
 {   //命令词ID     //学习提示播报音ID
     {101,             1001},
@@ -29,6 +30,10 @@ const cwsl_reg_asr_struct_t reg_cmd_list[]=
     {108,             1004},
 
 };
+///insert-cwsl-cmd-learn-id-end
+
+// 编译期检查：模板空间不足时直接编译报错（可学习模板数量 必须 >= 唤醒词数量 + 命令词数量）
+_Static_assert(CICWSL_TOTAL_TEMPLATE >= (CWSL_WAKEUP_NUMBER + CWSL_CMD_NUMBER), "not enough template space");
 
 cwsl_app_t cwsl_app;
 static int get_next_reg_cmd_word_index();
@@ -122,7 +127,6 @@ int on_cwsl_init(cwsl_init_parameter_t *cwsl_init_parameter)
     cwsl_set_reserved_num(CICWSL_TOTAL_TEMPLATE);
     cwsl_app.app_mode = CWSL_APP_REC;
     cwsl_app.word_id = -1;
-    CI_ASSERT(CICWSL_TOTAL_TEMPLATE >= (CWSL_WAKEUP_NUMBER + CWSL_CMD_NUMBER), "not enough template space\n");
     cwsl_init_parameter->wait_time = 0;                                 // 使用默认值(20ms)
     cwsl_init_parameter->sg_reg_times = CWSL_REG_TIMES ;                
     cwsl_init_parameter->tpl_min_word_length = CWSL_TPL_MINWORD ;       
@@ -251,7 +255,15 @@ int on_cwsl_record_end(int times, cwsl_reg_result_t result)
             }
             else if ((CWSL_RECORD_FAILED == result ) || ( CWSL_RECORD_FAILED_BY_DEFAULTCMD == result ))
             {
-                cias_send_cmd(CWSL_UART_REGISTRATION_END_FAILED, DEF_FILL);//  // 发送学习唤醒词失败 消息
+                // 根据当前学习的词条类型，发送对应的学习失败消息
+                if (CMD_WORD == cwsl_app.word_type)
+                {
+                    cias_send_cmd(CWSL_UART_REGISTRATION_CMD_END_FAILED, DEF_FILL);  // 发送学习命令词失败 消息
+                }
+                else
+                {
+                    cias_send_cmd(CWSL_UART_REGISTRATION_WAKE_END_FAILED, DEF_FILL); // 发送学习唤醒词失败 消息
+                }
 
                 cicwsl_func_index cmd_id_for_play = CWSL_DATA_ENTERY_FAILED;
                 if (CWSL_RECORD_FAILED_BY_DEFAULTCMD == result)
@@ -314,7 +326,17 @@ int on_cwsl_record_end(int times, cwsl_reg_result_t result)
             {
                 prompt_play_by_cmd_id(CWSL_REGISTRATION_SUCCESSFUL, -1, cwsl_play_done_callback_default, true);
 
-                cias_send_cmd(CWSL_UART_REGISTRATION_END_SUCCESSFUL, DEF_FILL); //发送学习唤醒词成功 消息
+                // 根据当前学习的词条类型，发送对应的学习成功消息，数据1字节:已学习的该类模板数量
+                if (CMD_WORD == cwsl_app.word_type)
+                {
+                    uint8_t cmd_idx = cwsl_tm_get_reg_tpl_number(CMD_WORD);
+                    cias_send_cmd_and_data(CWSL_UART_REGISTRATION_CMD_END_SUCCESSFUL, &cmd_idx, 1, DEF_FILL); //发送学习命令词成功 消息
+                }
+                else
+                {
+                    uint8_t ww_idx = cwsl_tm_get_reg_tpl_number(WAKEUP_WORD);
+                    cias_send_cmd_and_data(CWSL_UART_REGISTRATION_WAKE_END_SUCCESSFUL, &ww_idx, 1, DEF_FILL); //发送学习唤醒词成功 消息
+                }
 
 
                 int next_cmd_index = get_next_reg_cmd_word_index(cwsl_app.word_id);
@@ -438,7 +460,8 @@ void cwsl_app_reg_word(cwsl_word_type_t word_type)
             if ( ( CWSL_WAKEUP_NUMBER > cwsl_tm_get_reg_tpl_number(WAKEUP_WORD) ) && (cwsl_tm_get_left_tpl_number() > 0))
             {
                 cwsl_app.word_type = WAKEUP_WORD;
-                cwsl_reg_word(WAKE_UP_ID, 0, WAKEUP_WORD);
+                int wake_count = cwsl_tm_get_reg_tpl_number(WAKEUP_WORD);
+                cwsl_reg_word(WAKE_UP_ID, wake_count + 1, WAKEUP_WORD);
                 cwsl_app.app_mode = CWSL_APP_REG;
                 #if USE_AEC_MODULE
                 ciss_set(CI_SS_CWSL_AEC_MUTE_STATE,CI_SS_CWSL_AEC_MUTE_ON);
@@ -672,7 +695,9 @@ uint32_t cwsl_app_process_asr_msg(sys_msg_asr_data_t *asr_msg, cmd_handle_t *cmd
         }
         ret = 2;
         break;
-    case CWSL_UART_DELETE_WAKE: /*删除唤醒词*/
+    case CWSL_UART_DELETE_WAKE: /*删除所有唤醒词*/
+    case CWSL_UART_DELETE_WAKE_1: /*删除唤醒词一*/
+    case CWSL_UART_DELETE_WAKE_2: /*删除唤醒词二*/
         if (cwsl_app.app_mode == CWSL_APP_REC)
         {
             cwsl_app.app_mode = CWSL_APP_DEL;
@@ -682,7 +707,21 @@ uint32_t cwsl_app_process_asr_msg(sys_msg_asr_data_t *asr_msg, cmd_handle_t *cmd
         {
             set_state_enter_wakeup(EXIT_WAKEUP_TIME); // 更新退出唤醒时间
             sys_ignore_exit_msg_in_queue();
-            cwsl_app_delete_word((uint32_t)-1, (uint16_t)-1, WAKEUP_WORD);
+            if (cmd_id == CWSL_UART_DELETE_WAKE_1)
+            {
+                // mprintf(" CWSL_UART_DELETE_WAKE_1\r\n");
+                cwsl_app_delete_word(WAKE_UP_ID, 1, WAKEUP_WORD);
+            }
+            else if (cmd_id == CWSL_UART_DELETE_WAKE_2)
+            {
+                // mprintf(" CWSL_UART_DELETE_WAKE_2\r\n");
+                cwsl_app_delete_word(WAKE_UP_ID, 2, WAKEUP_WORD);
+            }
+            else
+            {
+                // mprintf(" CWSL_UART_DELETE_WAKE all\r\n");
+                cwsl_app_delete_word((uint32_t)-1, (uint16_t)-1, WAKEUP_WORD);
+            }
             cwsl_reg_check_other_asrcmd(cmd_id,1);//记录默认命令词，检测是否与学习的词条
         }
         ret = 2;

@@ -12,6 +12,7 @@ extern "C" {
 int32_t post_write_flash(char *buf, uint32_t addr, uint32_t size);
 int32_t post_read_flash(char *buf, uint32_t addr, uint32_t size);
 int32_t post_erase_flash(uint32_t addr, uint32_t size);
+int32_t post_flash_protect(uint32_t cmd);
 void flash_manage_nuclear_com_outside_port_init(void);
 int32_t post_spic_read_unique_id(uint8_t* unique_id);
 void is_flash_power_off(bool* state);

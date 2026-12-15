@@ -22,7 +22,7 @@
 
 #define LOG_7243E_DEBUG LOG_USER
 
-#if AUTO_GET_AEC_GAIN
+#if (AUTO_GET_AEC_GAIN || AEC_TOP_CLIP_DETECT_ENABLE) && USE_AEC_MODULE
 float es7243e_init_gain = 0.0f;
 #endif
 static void __delay(unsigned int cnt)
@@ -375,7 +375,7 @@ void es7243e_init(bool is_linein)
     {
         alc_cfg_str.max_gain = OUTSIDE_CODEC_GAIN;
     }
-    #if AUTO_GET_AEC_GAIN
+    #if (AUTO_GET_AEC_GAIN || AEC_TOP_CLIP_DETECT_ENABLE) && USE_AEC_MODULE
     es7243e_init_gain = alc_cfg_str.max_gain;
     #endif
     alc_cfg_str.alc_level = ES7243E_ALC_LEVEL__6dB;

@@ -441,7 +441,7 @@ int32_t pause_net_music(bool from_isr_flag)
 
 bool is_net_player(void)
 {
-#if AUDIO_PLAYER_ENABLE
+#if USE_AUDIO_PLAYER_FMT
     if (check_current_playing())
     {
         if (PLAY_NULL != get_net_play_type())

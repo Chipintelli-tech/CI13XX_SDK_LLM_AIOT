@@ -162,7 +162,7 @@ static const int BANDS[NBANDS+1]={
 #define TEST_WIN_SIZE (480)
 #define TEST_WIN_STEP (120)
 
-int maina(int _argc,const char **_argv){
+int main(int _argc,const char **_argv){
   FILE    *fin1;
   FILE    *fin2;
   float   *x;

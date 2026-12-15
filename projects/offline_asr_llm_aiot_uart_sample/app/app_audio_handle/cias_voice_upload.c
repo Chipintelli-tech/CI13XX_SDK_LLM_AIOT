@@ -45,7 +45,7 @@ static ci_speex_t *ci_speex_hander = NULL;
 #endif
 #if USE_NN_VAD
 #include "temporal_vad_api.h"
-extern tvad_config_t nn_vad_config;
+extern nn_vad_config_t nn_vad_config;
 #endif
 CiasAiotRunParamTypedef gCiasAiotRunParam =
     {
@@ -60,6 +60,7 @@ CiasAiotRunParamTypedef gCiasAiotRunParam =
         .local_asr_finish_flag = false,
         .mp3_play_finish_flag = true,
         .is_vad_ending_flag = false,
+        .half_duplex_cloud_starting = false,
 };
 CiasAiotFuncParamTypedef gCiasAiotFuncParam =
 {
@@ -76,7 +77,6 @@ CiasAiotFuncParamTypedef gCiasAiotFuncParam =
         .is_play_enter_wakeup_voice = true,
 #if AUTO_GET_AEC_GAIN
         .aec_gain_get_state = GET_AEC_GAIN_IDLE,
-        .aec_min_mic_gain = 0,
 #endif
 #if IIS_CHANNEL_ENG_CALC_EANBLE
         .upload_factory_test_real_val_flag = CIAS_UPLOD_FACTORY_TEST_REAL_VAL,
@@ -125,7 +125,6 @@ bool cias_aiot_param_refresh(void)
         //在VAD结束期间不能开启采音
         gCiasAiotRunParam.stop_collect_pcm_flag = false;
     }
-    ciss_set(CI_SS_VOX_WORK_STATE, 1); // 开启vox vad计算
     ciss_set(CI_SS_VOX_VAD_STATE, CI_SS_VAD_IDLE);
 // #if CLOUD_ANS_TIME_OUT_ENEABLE
 //     xTimerStop(gCiasAiotRunParam.cloud_ans_count_timer, 0);
@@ -164,25 +163,32 @@ void asr_wakeup_on_handle(void)
         return;
     }
 #endif
-    ciss_set(CI_SS_VOX_VAD_CLEAR, 1); // 唤醒之后必须清除状态，解决唤醒后马上路录音，vad 状态还保持vad on状态，新的vad start无法起来的问题
+
 #if USE_NN_VAD
     if (nn_vad_config.vad_upload_mode == 2)
     ciss_set(CI_SS_VOX_VAD_CHECK,CI_SS_NN_VAD_IDLDE);
 #endif
     #if AUDIO_DATA_UPLOAD_BY_UART
-    cias_aiot_param_refresh();
+    if(!gCiasAiotRunParam.is_vad_force_on_flag)
+    {
+        cias_aiot_param_refresh();
 
-    gCiasAiotRunParam.cloud_parse_is_busy_flag = false; // 云端解析中
-    gCiasAiotRunParam.cloud_ans_time_out_flag = false;  // 云端响应超时
-    gCiasAiotRunParam.request_play_data_flag = false;
-    gCiasAiotRunParam.play_cloud_data_flag = false;
-    gCiasAiotRunParam.rcv_cloud_play_data_flag = false;
-    gCiasAiotRunParam.cloud_play_data_total_len = 0;
+        gCiasAiotRunParam.cloud_parse_is_busy_flag = false; // 云端解析中
+        gCiasAiotRunParam.cloud_ans_time_out_flag = false;  // 云端响应超时
+        gCiasAiotRunParam.request_play_data_flag = false;
+        gCiasAiotRunParam.play_cloud_data_flag = false;
+        gCiasAiotRunParam.rcv_cloud_play_data_flag = false;
+        gCiasAiotRunParam.cloud_play_data_total_len = 0;
+    }
     #else
-    ciss_set(CI_SS_VOX_WORK_STATE, 1); // 开启vox vad计算
     ciss_set(CI_SS_VOX_VAD_STATE, CI_SS_VAD_IDLE);
     #endif
-    gCiasAiotRunParam.is_vad_force_on_flag = false;
+    
+    #if NN_VAD_DEAL_WAKED_ENABLE
+    ciss_set(CI_SS_VOX_VAD_CLEAR, 1); // 唤醒之后必须清除状态，解决唤醒后马上路录音，vad 状态还保持vad on状态，新的vad start无法起来的问题
+    ciss_set(CI_SS_VOX_VAD_FORCE_END, 0);
+    #endif
+    // gCiasAiotRunParam.is_vad_force_on_flag = false;
     gCiasAiotRunParam.is_wake_up_flag = true;
     gCiasAiotRunParam.is_vad_on_flag = false;
 #if CLOUD_ANS_TIME_OUT_ENEABLE
@@ -238,6 +244,7 @@ void cias_aiot_vad_start_handle(int cmd)
     gCiasAiotRunParam.compress_pcm_to_wifi_flag = true;
     if (!gCiasAiotFuncParam.upload_play_full_duplex || gCiasAiotFuncParam.vad_start_stop_paly)
     {
+        gCiasAiotRunParam.cloud_play_state = CLOUD_PLAY_END;
         gCiasAiotRunParam.request_play_data_flag = false;
     }
 #endif
@@ -394,17 +401,12 @@ void vad_state_handle_task(void *p_arg)
             continue;
         }
 #endif
-        if(!ciss_get(CI_SS_VOX_WORK_STATE))
-        {
-            vTaskDelay(pdMS_TO_TICKS(5));
-            continue;
-        }
-
         if (gCiasAiotRunParam.key_is_busy_flag) // 按键处理中
         {
             vTaskDelay(pdMS_TO_TICKS(5));
             continue;
         }
+        #if NN_VAD_DEAL_WAKED_ENABLE
         if (!gCiasAiotRunParam.is_vad_on_flag)
         {
             if (!gCiasAiotRunParam.is_wake_up_flag)
@@ -413,9 +415,10 @@ void vad_state_handle_task(void *p_arg)
                 continue;
             }
         }
+        #endif
         if (!gCiasAiotFuncParam.upload_play_full_duplex)
         {
-            if (CI_SS_PLAY_STATE_PLAYING == ciss_get(CI_SS_PLAY_STATE))
+            if (CI_SS_PLAY_STATE_IDLE != ciss_get(CI_SS_PLAY_STATE) || gCiasAiotRunParam.half_duplex_cloud_starting)
             {
                 vTaskDelay(pdMS_TO_TICKS(5));
                 continue;
@@ -495,11 +498,13 @@ void record_data_upload_task(void *p_arg)
                 wifi_net_state_check();
                 voice_data_packet_and_send(PCM_MIDDLE, upload_src_data_buf, COMPRESS_UPLOAD_QUEUE_TIEM_SIZE); // 上传数据（打包协议） //带长度字节
                 mprintf(".");
+                #if !AUDIO_UPLOAD_IS_WAKEUP
                 gCiasAiotRunParam.upload_pcm_frame_count++;
                 if (gCiasAiotRunParam.upload_pcm_frame_count % 5 == 0)
                 {
                     update_awake_time();
                 }
+                #endif
                 gCiasAiotRunParam.pcm_upload_is_busy = false;
                 memset(upload_src_data_buf, 0, sizeof(upload_src_data_buf));
             }
@@ -531,11 +536,13 @@ void record_data_upload_task(void *p_arg)
                 }
                 gCiasAiotRunParam.pcm_upload_is_busy = false;
                 mprintf(".");
+                #if !AUDIO_UPLOAD_IS_WAKEUP
                 gCiasAiotRunParam.upload_pcm_frame_count++;
                 if (gCiasAiotRunParam.upload_pcm_frame_count % 5 == 0)
                 {
                     update_awake_time();
                 }
+                #endif
                 memset(upload_src_data_buf, 0, sizeof(upload_src_data_buf));
             }
             else
@@ -649,29 +656,27 @@ bool audio_speex_task_init(void)
 // opus编码任务
 void opus_encode_task(void)
 {
-    uint32_t encode_len = 0;
+    uint32_t encode_len = 0, decode_len = 0;
     uint32_t stream_aviable_len = 0;
     uint32_t rx_size = 0;
     int8_t opus_encode_buf[COMPRESS_UPLOAD_QUEUE_TIEM_SIZE] = {0};
     int8_t opus_rx_temp[COMPRESS_NEED_PCM_LEN * 2] = {0};
     OpusEncoder *opusEncoder = NULL;
     int size = opus_encoder_get_size(1);
+    vTaskDelay(pdMS_TO_TICKS(200));
     mprintf("==opus_encoder malloc size = %d\r\n", size);
     opusEncoder = pvPortMalloc(size);
     opus_encoder_init(opusEncoder, 16000, 1, OPUS_APPLICATION_RESTRICTED_LOWDELAY); // 最低延迟
+    /* 输出比特率和帧长暂时不要动，因为ci_audio_tool和AI平台上生成.opus是按16Kbps和40MS帧长处理的 */
     opus_encoder_ctl(opusEncoder, OPUS_SET_BITRATE(16000));
     opus_encoder_ctl(opusEncoder, OPUS_SET_EXPERT_FRAME_DURATION(OPUS_FRAMESIZE_40_MS));
-    opus_encoder_ctl(opusEncoder, OPUS_SET_VBR(0));            // 强制CBR
-    opus_encoder_ctl(opusEncoder, OPUS_SET_VBR_CONSTRAINT(1)); // 约束VBR
     opus_encoder_ctl(opusEncoder, OPUS_SET_BANDWIDTH(OPUS_BANDWIDTH_WIDEBAND));
-    opus_encoder_ctl(opusEncoder, OPUS_SET_COMPLEXITY(10));
+    opus_encoder_ctl(opusEncoder, OPUS_SET_COMPLEXITY(OPUS_COMPLEXITY_LEVEL));
     opus_encoder_ctl(opusEncoder, OPUS_SET_SIGNAL(OPUS_SIGNAL_VOICE));
     // 16bit
     opus_encoder_ctl(opusEncoder, OPUS_SET_LSB_DEPTH(16));
     opus_encoder_ctl(opusEncoder, OPUS_SET_PACKET_LOSS_PERC(0));
-    opus_encoder_ctl(opusEncoder, OPUS_SET_DTX(0));
-    int skip = 0;
-    opus_encoder_ctl(opusEncoder, OPUS_GET_LOOKAHEAD(&skip));
+
     opus_encoder_ctl(opusEncoder, OPUS_SET_FORCE_CHANNELS(OPUS_AUTO));
     mprintf("opus_encoder_init ok\r\n");
     while (1)
@@ -704,6 +709,11 @@ void opus_encode_task(void)
                     encode_len = opus_encode(opusEncoder, opus_rx_temp, COMPRESS_NEED_PCM_LEN, opus_encode_buf, COMPRESS_UPLOAD_QUEUE_TIEM_SIZE); // 每次编码40ms数据160*2*4=1280字节
                     // mprintf("opus encode_len len = %d\r\n", encode_len);
                     //  mprintf("gCiasAiotFuncParam.vad_end_mute_frame = %d\r\n", gCiasAiotFuncParam.vad_end_mute_frame);
+                    /* PC端的上位机解码时只支持按每帧80字节来解，所以需要补齐到80字节 */
+                    if (encode_len < COMPRESS_UPLOAD_QUEUE_TIEM_SIZE)
+                    {
+                        opus_packet_pad(opus_encode_buf, encode_len, COMPRESS_UPLOAD_QUEUE_TIEM_SIZE);                      
+                    }        
                     uint16_t upload_queue_len = PCM_UPLOAD_QUEUE_NUM - uxQueueSpacesAvailable(gCiasAiotRunParam.pcm_upload_queue); //
                     // if (upload_queue_len * 4 >= (50 + gCiasAiotFuncParam.vad_filter_frame))                                        // 过滤500ms+过滤帧长数据
                     {
@@ -728,7 +738,7 @@ void opus_encode_task(void)
 // opus音频任务处理初始化
 bool audio_opus_task_init(void)
 {
-    if (!xTaskCreate(opus_encode_task, "opus_encode_task", 512 * 11, NULL, 4, NULL))
+    if (!xTaskCreate(opus_encode_task, "opus_encode_task", 256 * 20, NULL, 4, NULL))
     {
         mprintf("error %s  %d\n", __func__, __LINE__);
         return false;
@@ -826,7 +836,7 @@ bool voice_upload_task_init(void)
         return false;
     }     
 #endif 
-#if (NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_OPUS)   
+#if !SIMPLE_AUDIO_PLAYER_ENABLE && NET_AUDIO_PLAY_BY_PCM
     gCiasAiotRunParam.pcm_play_data_stream_semaphore = xSemaphoreCreateBinary();
     xSemaphoreGive(gCiasAiotRunParam.pcm_play_data_stream_semaphore);
 #endif
@@ -859,14 +869,6 @@ bool voice_upload_task_init(void)
         return false;
     }
 #endif
-#if NET_AUDIO_PLAY_BY_OPUS
-    gCiasAiotRunParam.opus_play_queue = xQueueCreate(PCM_UPLOAD_QUEUE_NUM, OPUS_PLAY_QUEUE_TIEM_SIZE);
-    if (!gCiasAiotRunParam.opus_play_queue)
-    {
-        mprintf("error %s  %d\n", __func__, __LINE__);
-        return false;
-    }
-#endif
 #if AUDIO_DATA_UPLOAD_BY_UART
     gCiasAiotRunParam.pcm_compress_stream_buffer = xStreamBufferCreate(PCM_ALG_FRAME_LEN * PCM_MSG_STREAM_NUM, PCM_ALG_FRAME_LEN);
     if (gCiasAiotRunParam.pcm_compress_stream_buffer == NULL)
@@ -877,17 +879,7 @@ bool voice_upload_task_init(void)
     }
 #endif
 #if AUDIO_DATA_PLAY_BY_UART && !SIMPLE_AUDIO_PLAYER_ENABLE
-#if NET_AUDIO_PLAY_BY_PCM || NET_AUDIO_PLAY_BY_OPUS
-    gCiasAiotRunParam.pcm_play_data_stream_buffer = xStreamBufferCreate(PLAY_PCM_FRAME_BUF_LEN, 1);
-    if (gCiasAiotRunParam.pcm_play_data_stream_buffer == NULL)
-    {
-        mprintf("error %s  %d\n", __func__, __LINE__);
-        // 处理错误情况
-        return false;
-    }
-#endif
-#else
-#if  NET_AUDIO_PLAY_BY_OPUS
+#if NET_AUDIO_PLAY_BY_PCM
     gCiasAiotRunParam.pcm_play_data_stream_buffer = xStreamBufferCreate(PLAY_PCM_FRAME_BUF_LEN, 1);
     if (gCiasAiotRunParam.pcm_play_data_stream_buffer == NULL)
     {

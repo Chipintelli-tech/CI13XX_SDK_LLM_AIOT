@@ -81,9 +81,9 @@ int16_t upsample_linear_interp(ci_common_handle_t* handle,int16_t *in, int in_nu
  * @param stereo_flag   是否为双声道 true or false
  * @return 成功为0 ， 失败为-1检查输入参数
  * @note in_num_frames和out_num_frames必须为整数倍，确保输入和输出地址已申请了足够的空间
- *  4阶低通滤波器（适用于16降采样到8k）示例:
- *  #define LOWPASS_FILTER_SIZE 4
- *  static const float LOWPASS_FILTER[LOWPASS_FILTER_SIZE] = {0.0167f,0.4833f,0.4833f,0.0167f};
+ *  默认使用 4 抽头低通滤波器，适配降采样倍数<=2。
+ *  也可在 ci_common_create() 传入自定义系数：ci_common_create(CI_COMMON_DOWNSAMPLE, N, coeffs)。
+ *  注意：抽头越多抗混叠越好，但 CPU 开销按抽头数线性增长（每输入样本 N 次乘加）。
  */
 int16_t downsample_process(ci_common_handle_t* handle,int16_t *in,int in_num_frames, int16_t *out, int out_num_frames,bool stereo_flag);
 #ifdef __cplusplus

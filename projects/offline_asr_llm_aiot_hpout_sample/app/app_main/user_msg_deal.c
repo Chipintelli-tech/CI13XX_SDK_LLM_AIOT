@@ -2,8 +2,10 @@
 #include "task.h"
 #include "timers.h"
 #include "system_msg_deal.h"
+#include "user_msg_deal.h"
 #include "prompt_player.h"
 #include "voice_module_uart_protocol.h"
+#include "voice_module_uart_protocol_g3.h"
 #include "i2c_protocol_module.h"
 #include "ci_nvdata_manage.h"
 #include "ci_log.h"
@@ -394,8 +396,8 @@ void userapp_initial(void)
     uart_communicate_init();
     #elif (UART_PROTOCOL_VER == 2)
     vmup_communicate_init();
-    #elif (UART_PROTOCOL_VER == 255)
-    UARTInterruptConfig((UART_TypeDef *)UART_PROTOCOL_NUMBER, UART_PROTOCOL_BAUDRATE);
+    #elif (UART_PROTOCOL_VER == 3)
+    udf_communicate_init();
     #endif
     #endif
 
@@ -486,6 +488,329 @@ bool vpr_delete_tmp_flag = 0;
 bool vpr_delete_all_flag = 0;
 #endif
 
+#if (UART_PROTOCOL_VER == 3)
+
+// 语音切换时使用
+///insert-asr-wakeup-words-start
+wakeup_data wakeup_lst[] = {
+    {1,1,1}, //智能管家
+};
+///insert-asr-wakeup-words-end
+
+
+/**
+ * 接收到串口指令解析后进行唤醒词切换
+*/
+///insert-recv-wakeup-words-start
+wakeup_data wakeup_recv[] = {
+    {102,1,106}, //智能管家
+};
+///insert-recv-wakeup-words-end
+
+
+//被动播报检查,将不需要播报的命令词id放在此数组中
+// 如果全部为被动播报，仅把PLAY_OTHER_CMD_EN置0即可，不在修改此数值
+///insert-passive_play-lst-start
+uint16_t passive_play[] = {-1};
+///insert-passive_play-lst-end
+
+
+/**
+ * @brief 根据命令词id 检查是否是被动播报
+ *
+ * @param cmd_id
+ * @return bool
+ */
+bool check_current_play_is_passive(uint16_t cmd_id)
+{
+    bool ret = true;
+    int i;
+    for(i = 0;i<sizeof(passive_play)/sizeof(uint16_t);i++)
+    {
+        if(passive_play[i] == cmd_id)
+        {
+            ret = false;
+            break;
+        }
+    }
+    return ret;
+}
+
+/**
+ * @brief 按命令词id响应asr消息处理
+ *
+ * @param asr_msg
+ * @param cmd_handle
+ * @param cmd_id
+ * @return uint32_t
+ */
+uint32_t deal_asr_msg_by_cmd_id(sys_msg_asr_data_t *asr_msg, cmd_handle_t cmd_handle, uint16_t cmd_id)
+{
+    uint32_t ret = 1;
+    int select_index = -1;
+    uint8_t vol;
+    int play_id = cmd_id;
+    
+    switch(cmd_id)
+    {
+        case -1:
+            ret = 0;
+#if USE_VPR
+		case 16: //注册声纹
+        {
+            extern int vpr_start_regist();
+            if(vpr_start_regist() == -1)
+            {
+                select_index = 1;
+            }
+            break;
+        }
+        case 17://删除声纹
+        {
+            vpr_delete_tmp_flag = 1;
+            vpr_delete_all_flag = 0;
+            break;
+        }
+        case 19://删除全部声纹
+        {
+            vpr_delete_tmp_flag = 0;
+            vpr_delete_all_flag = 1;
+            break;
+        }
+        case 103://确定删除
+        {
+            if (vpr_delete_tmp_flag)
+            {
+                extern int vpr_delete();
+                if(vpr_delete() == -1)
+                {
+                    select_index = 1;
+                }
+                vpr_delete_tmp_flag = 0;
+            }
+            else if (vpr_delete_all_flag)
+            {
+                extern int vpr_clear();
+                vpr_clear();
+                vpr_delete_all_flag = 0;
+            }
+            else
+            {
+                select_index = 1;
+            }
+            break;
+        }
+#endif
+        ///tag-asr-msg-deal-by-cmd-id-end
+        default:
+            ret = 1;
+            break;
+    }
+#if CIAS_BLE_CONNECT_MODE_ENABLE
+    deal_ble_send_msg(cmd_id);
+#endif
+     //音量控制
+    play_id = volume_control_by_cmdid(cmd_id);
+
+    // 多唤醒词切换
+    #if MULTI_WAKE_UP_NET_SWITCH
+    # if SWITCH_WAKEWORD_ID
+    play_id = change_wakeup_net_by_asr();
+    # else
+    play_id = change_wakeup_net_by_assign_cmd_id(cmd_id);
+    #endif
+    #endif
+    
+    if (ret && select_index >= -1)
+    {
+        #if PLAY_OTHER_CMD_EN && !WMAN_PLAY_EN
+        bool is_p = check_current_play_is_passive(play_id);
+        #if MULT_INTENT > 1
+        if(is_p)
+        prompt_play_by_cmd_id(play_id, select_index, default_play_done_callback,false);
+        #else
+        if(is_p)
+        prompt_play_by_cmd_id(play_id, select_index, default_play_done_callback,true);
+        #endif
+        #endif
+    }
+
+    return ret;
+}
+
+/**
+ * @brief 根据命令词id 对播报音及音量大小进行处理
+ *
+ * @param cmd_id
+ * @return play_id
+ */
+int volume_control_by_cmdid(uint16_t funID)
+{
+    int play_id = funID;
+    if(funID == PLAY_MAXIMUM_VOLUME)
+    {
+        vol_set(VOLUME_MAX);
+    }
+    else if(funID == PLAY_MINIMUM_VOLUME)
+    {
+        vol_set(VOLUME_MIN);
+    }
+    else if(funID == PLAY_TURN_UP_VOLUME)
+    {
+        vol_set(vol_get() + 1);
+        if(vol_get() == VOLUME_MAX)
+        {
+            play_id = PLAY_MAXIMUM_VOLUME;
+        }
+    }
+    else if(funID == PLAY_TURN_DOWN_VOLUME)
+    {
+        vol_set(vol_get() - 1);
+        if(vol_get() == VOLUME_MIN)
+        {
+            play_id = PLAY_MINIMUM_VOLUME;
+        }
+    }
+    else if(funID == PLAY_ENABLE)
+    {
+        prompt_player_enable(ENABLE);
+    }
+    else if(funID == PLAY_DISABLE)
+    {
+        prompt_player_enable(DISABLE);
+    }
+    return play_id;
+}
+
+/**
+ * @brief 根据命令词id获取唤醒词对应的网络序号，默认从1开始
+ *
+ * @param cmd_id
+ * @return net_num
+ */
+uint8_t get_wakeup_net_by_cmd_id(uint16_t cmd_id)
+{
+    int i = 0;
+    int net_num = 1;
+    int wakeup_num = sizeof(wakeup_lst) / sizeof(wakeup_data);
+    for(; i < wakeup_num; i++)
+    {
+        if(wakeup_lst[i].cmd_id == cmd_id)
+        {
+            net_num = wakeup_lst[i].net_id;
+            break;
+        }
+    }
+    return net_num;
+}
+
+/**
+ * @brief 根据唤醒词网络序号获取切换时的播报id
+ *
+ * @param net_id
+ * @return play_id
+ */
+uint16_t get_wakeword_play_id_by_net_id(uint8_t net_id)
+{
+    int i = 0;
+    uint16_t play_id = -1;
+    int wakeup_num = sizeof(wakeup_lst) / sizeof(wakeup_data);
+    for(; i < wakeup_num; i++)
+    {
+        if(wakeup_lst[i].net_id == net_id)
+        {
+            play_id = wakeup_lst[i].play_id;
+            break;
+        }
+    }
+    return play_id;
+}
+
+/**
+ * @brief 根据切换命令词id切换命令词网络
+ *
+ * @return play_id
+ */
+int change_wakeup_net_by_asr()
+{
+    uint8_t wakeup_net;
+    uint16_t real_len;
+    if (CINV_OPER_SUCCESS != cinv_item_read(NVDATA_ID_USER_WAKEUP_NET, sizeof(wakeup_net), &wakeup_net, &real_len))
+    {
+        wakeup_net = 1;
+        cinv_item_init(NVDATA_ID_USER_WAKEUP_NET, sizeof(wakeup_net), &wakeup_net);
+    }
+    else
+    {
+        wakeup_net += 1;
+        if(wakeup_net > sizeof(wakeup_lst)/sizeof(wakeup_data))
+        {
+            wakeup_net = 1;
+        }
+    }
+    set_wakeup_net(wakeup_net);
+    // 
+    int play_id = get_wakeword_play_id_by_net_id(wakeup_net);
+    return play_id;
+}
+
+/**
+ * @brief 根据功能id切换命令词网络
+ *
+ * @param funID
+ * @return play_id
+ */
+int change_wakeup_net_by_assign_cmd_id(uint16_t funID)
+{
+    uint8_t wakeup_net;
+    int play_id = funID;
+    int i;
+    for(i=0;i<sizeof(wakeup_recv)/sizeof(wakeup_data);i++)
+    {
+        if(funID == wakeup_recv[i].cmd_id)
+        {
+            wakeup_net = wakeup_recv[i].net_id;
+            play_id = wakeup_recv[i].play_id;
+            break;
+        }
+    }
+    set_wakeup_net(wakeup_net);
+    // 
+    return play_id;
+}
+
+/**
+ * @brief 接收到串口协议后的处理函数，根据协议中的funID分类进行处理
+ *
+ * @param funID
+ * @return play_id
+ */
+void com_msg_process(sys_msg_com_data_t *msg)
+{
+    int i = 0;
+    int play_id = msg->funID;
+    
+    // 音量控制
+    play_id = volume_control_by_cmdid(msg->funID);
+
+    // 多唤醒词切换
+    #if MULTI_WAKE_UP_NET_SWITCH
+    #if SWITCH_WAKEWORD_ID
+    if(msg->funID == SWITCH_WAKEWORD_ID)
+    {
+        play_id = change_wakeup_net_by_asr();
+    }
+    #else
+    play_id = change_wakeup_net_by_assign_cmd_id(msg->funID);
+    #endif
+    #endif
+
+    //播报
+    pause_voice_in();
+    prompt_play_by_cmd_id(play_id, -1, default_play_done_callback,true);
+}
+
+#else
 /**
  * @brief 按命令词id响应asr消息处理
  *
@@ -555,6 +880,7 @@ uint32_t deal_asr_msg_by_cmd_id(sys_msg_asr_data_t *asr_msg, cmd_handle_t cmd_ha
 
     return ret;
 }
+#endif
 
 /**
  * @brief 用户自定义消息处理
@@ -579,7 +905,7 @@ uint32_t deal_userdef_msg(sys_msg_t *msg)
     /* CI串口协议消息 */
     case SYS_MSG_TYPE_COM:
     {
-		#if ((UART_PROTOCOL_VER == 1) || (UART_PROTOCOL_VER == 2))
+        #if ((UART_PROTOCOL_VER >= 1) && (UART_PROTOCOL_VER <= 3))
     	sys_msg_com_data_t *com_rev_data;
         com_rev_data = &(msg->msg_data.com_data);
         userapp_deal_com_msg(com_rev_data);

@@ -256,6 +256,7 @@ typedef enum
     
     get_g_dnn_stop_flag_cal_ept_num,                //117
     send_utf8text_to_tts_manage_ept_num,            //118
+    post_flash_protect_ept_num,                     //119
 }asr_rpmsg_ept_num_t;
 
 #endif /* CI130X_SYSTEM_EPT_H */

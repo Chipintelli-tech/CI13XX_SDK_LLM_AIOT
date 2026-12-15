@@ -33,7 +33,7 @@ void pad_config_for_uart(UART_TypeDef *UARTx)
         dpmu_set_io_reuse(PB5,SECOND_FUNCTION);
 	    dpmu_set_io_reuse(PB6,SECOND_FUNCTION);
         #if UART0_PAD_OPENDRAIN_MODE_EN
-        dpmu_set_io_pull(PB5,DPMU_IO_PULL_DISABLE);  //RX关闭上拉，使用外部上拉
+        dpmu_set_io_pull(PB5,DPMU_IO_PULL_DISABLE);  //TX关闭上拉，使用外部上拉
         dpmu_set_io_pull(PB6,DPMU_IO_PULL_DISABLE);  //RX关闭上拉，使用外部上拉
         dpmu_set_io_open_drain(PB5, ENABLE);
         _delay_10us_240M(100);
@@ -46,7 +46,7 @@ void pad_config_for_uart(UART_TypeDef *UARTx)
         dpmu_set_io_reuse(PB7,SECOND_FUNCTION);
         dpmu_set_io_reuse(PC0,SECOND_FUNCTION);
         #if UART1_PAD_OPENDRAIN_MODE_EN
-        dpmu_set_io_pull(PB7,DPMU_IO_PULL_DISABLE);  //RX关闭上拉，使用外部上拉
+        dpmu_set_io_pull(PB7,DPMU_IO_PULL_DISABLE);  //TX关闭上拉，使用外部上拉
         dpmu_set_io_pull(PC0,DPMU_IO_PULL_DISABLE);  //RX关闭上拉，使用外部上拉
         dpmu_set_io_open_drain(PB7, ENABLE);
         _delay_10us_240M(100);
@@ -59,7 +59,7 @@ void pad_config_for_uart(UART_TypeDef *UARTx)
         dpmu_set_io_reuse(PB1,THIRD_FUNCTION);
         dpmu_set_io_reuse(PB2,THIRD_FUNCTION);
         #if UART2_PAD_OPENDRAIN_MODE_EN
-        dpmu_set_io_pull(PB1,DPMU_IO_PULL_DISABLE);  //RX关闭上拉，使用外部上拉
+        dpmu_set_io_pull(PB1,DPMU_IO_PULL_DISABLE);  //TX关闭上拉，使用外部上拉
         dpmu_set_io_pull(PB2,DPMU_IO_PULL_DISABLE);  //RX关闭上拉，使用外部上拉
         dpmu_set_io_open_drain(PB1, ENABLE);
         _delay_10us_240M(100);
@@ -363,7 +363,7 @@ void board_clk_source_set(void)
 const cm_codec_hw_info_t host_mic_hw_info = 
 {
 #if !REF_IN_FROM_INNER_CODEC
-    #if AUDIO_PLAYER_ENABLE || USE_HP_OUT_PRE_RSLT_AUDIO || AUDIO_DATA_PLAY_BY_UART || AUDIO_DATA_PLAY_BY_IIS
+    #if USE_AUDIO_PLAYER_FMT || USE_HP_OUT_PRE_RSLT_AUDIO || AUDIO_DATA_PLAY_BY_UART || AUDIO_DATA_PLAY_BY_IIS
     .IICx = IIC_NULL,
     .output_iis.IISx = IIS1,
     .output_iis.iis_mode_sel = IIS_MASTER,//IIS_SLAVE,//IIS_MASTER,
@@ -591,7 +591,7 @@ void audio_pre_rslt_out_codec_init(void)
 #if REF_IN_FROM_INNER_CODEC
 const cm_codec_hw_info_t ref_speak_info = 
 {
-    #if AUDIO_PLAYER_ENABLE || USE_HP_OUT_PRE_RSLT_AUDIO || AUDIO_DATA_PLAY_BY_UART || AUDIO_DATA_PLAY_BY_IIS
+    #if USE_AUDIO_PLAYER_FMT || USE_HP_OUT_PRE_RSLT_AUDIO || AUDIO_DATA_PLAY_BY_UART || AUDIO_DATA_PLAY_BY_IIS
     .IICx = IIC_NULL,
     .output_iis.IISx = IIS1,
     .output_iis.iis_mode_sel = IIS_MASTER,//IIS_SLAVE,//IIS_MASTER,
@@ -636,7 +636,7 @@ const cm_codec_hw_info_t ref_speak_info =
     .codec_gain.pga_gain_l = PGA_GAIN_L,
     .codec_gain.pga_gain_r = PGA_GAIN_R,
     .codec_gain.dig_gain_l = DIG_GAIN_L,
-    .codec_gain.dig_gain_l = DIG_GAIN_R,
+    .codec_gain.dig_gain_r = DIG_GAIN_R,
     .codec_if = 
     {
         .codec_init = icodec_init,

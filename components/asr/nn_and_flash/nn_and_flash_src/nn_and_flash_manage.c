@@ -280,6 +280,23 @@ int32_t post_erase_flash_int(uint32_t addr, uint32_t size)
     nn_and_flash_manage_send_queue_from_isr(&msg);
 }
 
+/**
+ * @brief 请求修改flash写保护，由管理flash的核执行
+ *
+ * @param cmd ENABLE使能写保护，DISABLE解除写保护
+ * @return 0成功
+ */
+int32_t post_flash_protect_int(uint32_t cmd)
+{
+    nn_and_flash_manage_msg_t msg;
+    MASK_ROM_LIB_FUNC->newlibcfunc.memset_p((void*)&msg,0,sizeof(nn_and_flash_manage_msg_t));
+    msg.nn_or_flash = NN_AND_FLASH_CHOSE_FLASH;
+    msg.flash_ctr_info.op_type = FLASH_PROTECT_OPERTATE;
+    msg.flash_ctr_info.dst_addr = cmd;
+    nn_and_flash_manage_send_queue_from_isr(&msg);
+    return 0;
+}
+
 
 
 

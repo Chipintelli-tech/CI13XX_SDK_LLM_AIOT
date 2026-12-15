@@ -47,7 +47,7 @@ static OPUS_INLINE opus_int64 silk_SaveResetCount(){
 }
 
 static OPUS_INLINE silk_PrintCount(){
-    mprintf("ops_count = %d \n ", (opus_int32)ops_count);
+    printf("ops_count = %d \n ", (opus_int32)ops_count);
 }
 
 #undef silk_MUL

@@ -7,6 +7,7 @@
 #include "ci130x_system.h"
 #include "ci130x_audio_pre_rslt_out.h"
 #include "status_share.h"
+#include "ci130x_pdm.h"
 #define CHECK_PARA_NUM  (0)
 
 #define CMI_CI_ASSERT(x,msg)                                                                                                    \
@@ -58,7 +59,20 @@ int32_t codec_manage_inner_serve_cb(void *payload, uint32_t payload_len, uint32_
             int codec_index = (int)data[1];
             cm_cha_sel_t cha = (cm_cha_sel_t)data[2];
             int gain = (int)data[3];
+            #if REF_IN_FROM_INNER_CODEC
+            if(cha == CM_CHA_LEFT || cha == CM_CHA_TWO_CHA)
+            {
+                // mprintf("pdm_gain_set = %d\r\n",gain);
+                pdm_gain_set(PDM_LEFT_CHA,gain);
+                pdm_gain_set(PDM_RIGHT_CHA,gain);
+            }
+            else if(cha == CM_CHA_RIGHT)
+            {
+                cm_set_codec_adc_gain(codec_index,cha,gain);
+            }
+            #else
             cm_set_codec_adc_gain(codec_index,cha,gain);
+            #endif
             break;
         }
         case cm_set_codec_alc_ept_num:

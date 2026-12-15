@@ -147,13 +147,13 @@ void sed_play_welcome_prompt(void)
 	#endif
 }
 
-#if CLOUD_UART_PROTOCOL_EN
-#include "chipintelli_cloud_protocol.h"
+#if(UART_PROTOCOL_VER == 3)
+#include "voice_module_uart_protocol_g3.h"
 #if USE_SED_CRY 
-extern SedCryCloudCmdProtocolTypedef gSedCryCloudCmdProtocol;
+extern SedCryCmdProtocolTypedef gSedCryCmdProtocol;
 #endif
 #if USE_SED_SNORE 
-extern SedSnoreCloudCmdProtocolTypedef gSedSnoreCloudCmdProtocol;
+extern SedSnoreCmdProtocolTypedef gSedSnoreCmdProtocol;
 #endif
 void sed_rslt_out(void)
 {
@@ -168,21 +168,13 @@ void sed_rslt_out(void)
         sed_relt_flag = 0;
 
         #if USE_SED_CRY
-            #if CLOUD_CFG_PLAY_EN
-            if(gSedCryCloudCmdProtocol.cloudCmdProtocol.play_type == 0)  //主动播报
-                prompt_play_by_cmd_id(gSedCryCloudCmdProtocol.cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
-            #endif
-            #if CLOUD_CFG_UART_SEND_EN
-                cloud_uart_send_buf(gSedCryCloudCmdProtocol.cloudCmdProtocol.protocol_buf, gSedCryCloudCmdProtocol.cloudCmdProtocol.protocol_len);
-            #endif
+            if(gSedCryCmdProtocol.cloudCmdProtocol.play_type == 1)  //主动播报
+                prompt_play_by_cmd_id(gSedCryCmdProtocol.cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+            udf_send_notify(gSedCryCmdProtocol.cloudCmdProtocol.protocol);
         #elif USE_SED_SNORE
-            #if CLOUD_CFG_PLAY_EN
-            if(gSedSnoreCloudCmdProtocol.cloudCmdProtocol.play_type == 0)  //主动播报
-                prompt_play_by_cmd_id(gSedSnoreCloudCmdProtocol.cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
-            #endif
-            #if CLOUD_CFG_UART_SEND_EN
-                cloud_uart_send_buf(gSedSnoreCloudCmdProtocol.cloudCmdProtocol.protocol_buf, gSedSnoreCloudCmdProtocol.cloudCmdProtocol.protocol_len);
-            #endif
+            if(gSedSnoreCmdProtocol.cloudCmdProtocol.play_type == 1)  //主动播报
+                prompt_play_by_cmd_id(gSedSnoreCmdProtocol.cloudCmdProtocol.cmd_id, -1, default_play_done_callback, true);
+            udf_send_notify(gSedSnoreCmdProtocol.cloudCmdProtocol.protocol);
         #endif
     }
 }

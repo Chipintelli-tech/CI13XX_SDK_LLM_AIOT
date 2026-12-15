@@ -26,6 +26,7 @@
 #include "ci130x_lowpower.h"
 #include "ci130x_core_misc.h"
 #include "voice_module_uart_protocol.h"
+#include "voice_module_uart_protocol_g3.h"
 #include "prompt_player.h"
 #include "product_semantic.h"
 #include "ci_nvdata_manage.h"
@@ -63,7 +64,7 @@ struct sys_manage_type
     uint8_t is_fisrt_wakeup_state;
     uint8_t volset;                     /* 音量设置                                 */
     uint8_t pause_asr_count;            /* 用于保证语音识别开关配对                 */
-
+    uint8_t wakeup_net;                /* 唤醒网络*/
     #if USE_AEC_MODULE
     TimerHandle_t intercept_timer_handle;
     #endif
@@ -93,7 +94,6 @@ static int8_t ignore_exit_wakeup = 0;
 static int8_t ignore_asr_msg = 0;
 
 extern CiasAiotRunParamTypedef gCiasAiotRunParam;;
-
 /**
  * @brief check now playing state, AEC or DENOISE maybe used this function
  *
@@ -299,15 +299,11 @@ void set_state_exit_wakeup(void)
     xTimerStop(exit_wakeup_timer,0);
     sys_manage_data.wakeup_state = SYS_STATE_UNWAKEUP;
     sys_manage_data.is_fisrt_wakeup_state = true;
-    #if WEAK_VAD_ENABLE
     ciss_set(CI_SS_WAKING_UP_STATE,CI_SS_NO_WAKEUP);
-    #endif
     ciss_set(CI_SS_WAKING_UP_STATE_FOR_SSP,CI_SS_NO_WAKEUP);
     ciss_set(CI_SS_CMD_STATE,CI_SS_CMD_IS_NULL);
     ciss_set(CI_SS_CMD_STATE_FOR_SSP,CI_SS_CMD_IS_NULL);
 }
-
-
 
 
 #if USE_LOWPOWER_OSC_FREQUENCY
@@ -386,9 +382,12 @@ void change_asr_wakeup_word(void)
     #if NOISE_ADAPTIVE_CONFIDENCE_EN
     dynmic_confidence_en_cfg(0);
     #endif
-
     #if USE_SEPARATE_WAKEUP_EN
+    #if(MULTI_WAKE_UP_NET_SWITCH)
+    cmd_info_change_cur_model_group(sys_manage_data.wakeup_net);
+    #else
     cmd_info_change_cur_model_group(1);
+	#endif
     ignore_asr_msg++;
 
     sys_msg_t send_msg;
@@ -434,6 +433,7 @@ void change_asr_normal_word(void)
     #if (ASR_SKIP_FRAME_CONFIG == 1)
     asr_dynamic_skip_open();
     #endif
+
     #if USE_SEPARATE_WAKEUP_EN
     cmd_info_change_cur_model_group(0);
     ignore_asr_msg++;
@@ -599,6 +599,7 @@ void enter_wakeup_deal(uint32_t exit_wakup_ms, cmd_handle_t cmd_handle )
                 play_enter_wakeup_done_cb(cmd_handle);
             }
         #endif
+
     }
     /*set wakeup state,and update timer*/
     set_state_enter_wakeup(exit_wakup_ms);
@@ -640,22 +641,44 @@ uint8_t vol_set(char vol)
     if(vol <= VOLUME_MAX && vol >= VOLUME_MIN && sys_manage_data.volset != vol)
     {
         sys_manage_data.volset = vol;
+        //67*vol/VOLUME_MAX + 7为经验值，超过可能会导致喇叭输出失真
         audio_play_set_vol_gain(67*vol/VOLUME_MAX + 7);
 
         uint8_t volume;
         uint16_t real_len;
-        if(CINV_OPER_SUCCESS != cinv_item_read(NVDATA_ID_VOLUME, sizeof(volume), &volume, &real_len))
+        uint8_t i=0;
+        cinv_item_ret_t ret = CINV_ITEM_UNINIT;
+        for(i=0;i<3;i++)
         {
-            /* nvdata内无播放音量则配置为初始默认音量并写入nv */
-            volume = VOLUME_DEFAULT;
-            cinv_item_init(NVDATA_ID_VOLUME, sizeof(volume), &volume);
-        }
-        else
-        {
-            if(volume != vol)
+            ret = cinv_item_read(NVDATA_ID_VOLUME, sizeof(volume), &volume, &real_len);
+            if(CINV_OPER_SUCCESS != ret)
             {
-                cinv_item_write(NVDATA_ID_VOLUME, sizeof(sys_manage_data.volset), &sys_manage_data.volset);
+                /* nvdata内无播放音量则配置为初始默认音量并写入nv */
+                volume = VOLUME_DEFAULT;
+                cinv_item_init(NVDATA_ID_VOLUME, sizeof(volume), &volume);
+                mprintf("cinv_item_read err %d!\r\n",ret);
             }
+            else
+            {
+                /*音量有效性检查*/
+                if(volume > VOLUME_MAX || volume < VOLUME_MIN)
+                {
+                    mprintf("volume =%2x\r\n",volume);
+                    vTaskDelay(pdMS_TO_TICKS(100));
+                    continue;
+                }
+                if(volume != vol)
+                {
+                    cinv_item_write(NVDATA_ID_VOLUME, sizeof(sys_manage_data.volset), &sys_manage_data.volset);
+                }
+                break;
+            }            
+        }
+        if(i == 3)
+        {
+            mprintf("volume nv write err\n");
+            UartPollingSenddone((UART_TypeDef*)CONFIG_CI_LOG_UART);
+            dpmu_software_reset_system_config();
         }
 
     }
@@ -666,6 +689,33 @@ uint8_t vol_get(void)
 {
     return sys_manage_data.volset;
 }
+# if MULTI_WAKE_UP_NET_SWITCH
+uint8_t get_wakeup_net(void)
+{
+    return sys_manage_data.wakeup_net;
+}
+void set_wakeup_net(uint8_t wakeup_net)
+{
+    if (wakeup_net > 0  && sys_manage_data.wakeup_net != wakeup_net)
+    {
+        cmd_info_change_cur_model_group(wakeup_net);
+        sys_manage_data.wakeup_net = wakeup_net;
+        sys_manage_data.wakeup_state = SYS_STATE_UNWAKEUP;
+        cinv_item_write(NVDATA_ID_USER_WAKEUP_NET, sizeof(sys_manage_data.wakeup_net), &sys_manage_data.wakeup_net);
+    }
+}
+void init_wakeup_net()
+{
+    uint8_t wakeup_net;
+    uint16_t real_len;
+    if (CINV_OPER_SUCCESS != cinv_item_read(NVDATA_ID_USER_WAKEUP_NET, sizeof(wakeup_net), &wakeup_net, &real_len))
+    {
+        wakeup_net = 1;
+        cinv_item_init(NVDATA_ID_USER_WAKEUP_NET, sizeof(wakeup_net), &wakeup_net);
+    }
+    set_wakeup_net(wakeup_net);
+}
+#endif
 
 /**
  * @brief 系统消息任务资源初始化
@@ -842,7 +892,11 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
                 enter_wakeup_deal(gCiasAiotFuncParam.wake_up_continue_timeout*1000,cmd_handle);    /*updata wakeup state*/
             }
         }
+        #if !ONE_SHOT_ENABLE
         else if (SYS_STATE_WAKEUP == get_wakeup_state())
+        #else
+        else
+        #endif
         {
             mprintf("----cias_aiot_vad_end_handle---\n");
             if(cmd_handle == weakup_asr_hander)
@@ -866,11 +920,14 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             cmd_id_buf[0]= (cmd_id & 0xff);
             cmd_id_buf[1] = ((cmd_id >> 8) & 0xff);
             cias_send_cmd_and_data(LOCAL_ASR_RESULT_NOTIFY, cmd_id_buf, 2, DEF_FILL);  // 发送本地识别通知  
-            #if LOCAL_REC_VAD_END_ENABLE
-            //重置录音参数
-            gCiasAiotRunParam.is_vad_on_flag = false;
-            gCiasAiotRunParam.local_asr_finish_flag = true;
-            cias_aiot_vad_end_handle(1);
+            #if LOCAL_REC_VAD_END_ENABLE && !AUDIO_UPLOAD_IS_WAKEUP
+            if(gCiasAiotRunParam.is_vad_on_flag && !gCiasAiotRunParam.is_vad_force_on_flag)
+            {
+                //重置录音参数
+                gCiasAiotRunParam.is_vad_on_flag = false;
+                gCiasAiotRunParam.local_asr_finish_flag = true;
+                cias_aiot_vad_end_handle(1);
+            }
             #endif
 
             ci_loginfo(LOG_USER,"asr cmd_id:%d,semantic_id:%08x\n", cmd_id, semantic_id);
@@ -958,10 +1015,22 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             /*updata wakeup state*/
             ciss_set(CI_SS_CMD_STATE,CI_SS_CMD_IS_WAKEUP);
             ciss_set(CI_SS_CMD_STATE_FOR_SSP,CI_SS_CMD_IS_WAKEUP);
+            #if MULTI_WAKE_UP_NET_SWITCH
+            uint16_t cmd_id = cmd_info_get_command_id(cmd_handle);
+            if(get_wakeup_net_by_cmd_id(cmd_id) == get_wakeup_net())
+            {
+                enter_wakeup_deal(gCiasAiotFuncParam.wake_up_continue_timeout*1000,cmd_handle);    /*updata wakeup state*/
+            }
+            #else
             enter_wakeup_deal(gCiasAiotFuncParam.wake_up_continue_timeout*1000,cmd_handle);    /*updata wakeup state*/
+            #endif
 
         }
+        #if !ONE_SHOT_ENABLE
         else if (SYS_STATE_WAKEUP == get_wakeup_state())
+        #else
+        else
+        #endif
         {
             if(cmd_handle == weakup_asr_hander)
             {	
@@ -986,11 +1055,14 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             cmd_id_buf[0]= (cmd_id & 0xff);
             cmd_id_buf[1] = ((cmd_id >> 8) & 0xff);
             cias_send_cmd_and_data(LOCAL_ASR_RESULT_NOTIFY, cmd_id_buf, 2, DEF_FILL);  // 发送本地识别通知  
-            #if LOCAL_REC_VAD_END_ENABLE
-            //重置录音参数
-            gCiasAiotRunParam.is_vad_on_flag = false;
-            gCiasAiotRunParam.local_asr_finish_flag = true;
-            cias_aiot_vad_end_handle(1);
+            #if LOCAL_REC_VAD_END_ENABLE && !AUDIO_UPLOAD_IS_WAKEUP
+            if(gCiasAiotRunParam.is_vad_on_flag && !gCiasAiotRunParam.is_vad_force_on_flag)
+            {
+                //重置录音参数
+                gCiasAiotRunParam.is_vad_on_flag = false;
+                gCiasAiotRunParam.local_asr_finish_flag = true;
+                cias_aiot_vad_end_handle(1);
+            }
             #endif
 
             ci_loginfo(LOG_USER,"asr cmd_id:%d,semantic_id:%08x\n", cmd_id, semantic_id);
@@ -1025,7 +1097,22 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             send_msg.msg_data.cmd_info_data.cmd_info_status = MSG_CMD_INFO_STATUS_ENABLE_EXIT_WAKEUP;
             send_msg_to_sys_task(&send_msg, NULL);
         }
+        #if MULTI_WAKE_UP_NET_SWITCH
+        if(cmd_info_is_wakeup_word(cmd_handle))
+        {
+            uint16_t cmd_id = cmd_info_get_command_id(cmd_handle);
+            if(get_wakeup_net_by_cmd_id(cmd_id) == get_wakeup_net())
+            {
+                sys_asr_result_hook(cmd_handle, asr_msg->asr_score);
+            }
+        }
+        else
+        {
+            sys_asr_result_hook(cmd_handle, asr_msg->asr_score);
+        }
+        #else
         sys_asr_result_hook(cmd_handle, asr_msg->asr_score);
+        #endif
     }
     else if((MSG_ASR_STATUS_NO_RESULT == asr_msg->asr_status)||
         (MSG_ASR_STATUS_VAD_END == asr_msg->asr_status))
@@ -1058,7 +1145,7 @@ void UserTaskManageProcess(void *p_arg)
     #endif
     vTaskSuspendAll();
 
-    #if ((USE_BEAMFORMING_MODULE && USE_AEC_MODULE) || !WEAK_VAD_ENABLE)
+    #if (USE_BEAMFORMING_MODULE && USE_AEC_MODULE)
     ciss_set(CI_SS_WAKING_UP_STATE,CI_SS_WAKEUPED);
     ciss_set(CI_SS_WAKING_UP_STATE_FOR_SSP,CI_SS_WAKEUPED);
     #else
@@ -1118,6 +1205,9 @@ void UserTaskManageProcess(void *p_arg)
                 /* 音频采集任务消息，目前处理音频采集开启完成，在这里播放欢迎词 */
                 case SYS_MSG_TYPE_AUDIO_IN_STARTED:
                 {
+                    #if MULTI_WAKE_UP_NET_SWITCH
+                    init_wakeup_net();
+                    #endif
                     #if (EXCEPTION_RST_SKIP_BOOT_PROMPT)
                     if (RETURN_OK != scu_get_system_reset_state())
                     {

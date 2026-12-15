@@ -26,7 +26,7 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "user_config.h"
+
 #ifdef HAVE_CONFIG_H
 #include "config.h"
 #endif
@@ -70,10 +70,10 @@ opus_int16 bitexact_cos(opus_int16 x)
    opus_int32 tmp;
    opus_int16 x2;
    tmp = (4096+((opus_int32)(x)*(x)))>>13;
-   celt_assert(tmp<=32767);
+   celt_sig_assert(tmp<=32767);
    x2 = tmp;
    x2 = (32767-x2) + FRAC_MUL16(x2, (-7651 + FRAC_MUL16(x2, (8277 + FRAC_MUL16(-626, x2)))));
-   celt_assert(x2<=32766);
+   celt_sig_assert(x2<=32766);
    return 1+x2;
 }
 
@@ -127,10 +127,10 @@ void compute_band_energies(const CELTMode *m, const celt_sig *X, celt_ener *band
          } else {
             bandE[i+c*m->nbEBands] = EPSILON;
          }
-         /*mprintf ("%f ", bandE[i+c*m->nbEBands]);*/
+         /*printf ("%f ", bandE[i+c*m->nbEBands]);*/
       }
    } while (++c<C);
-   /*mprintf ("\n");*/
+   /*printf ("\n");*/
 }
 
 /* Normalise each band such that the energy is one. */
@@ -167,10 +167,10 @@ void compute_band_energies(const CELTMode *m, const celt_sig *X, celt_ener *band
          opus_val32 sum;
          sum = 1e-27f + celt_inner_prod(&X[c*N+(eBands[i]<<LM)], &X[c*N+(eBands[i]<<LM)], (eBands[i+1]-eBands[i])<<LM, arch);
          bandE[i+c*m->nbEBands] = celt_sqrt(sum);
-         /*mprintf ("%f ", bandE[i+c*m->nbEBands]);*/
+         /*printf ("%f ", bandE[i+c*m->nbEBands]);*/
       }
    } while (++c<C);
-   /*mprintf ("\n");*/
+   /*printf ("\n");*/
 }
 
 /* Normalise each band such that the energy is one. */
@@ -282,7 +282,7 @@ void anti_collapse(const CELTMode *m, celt_norm *X_, unsigned char *collapse_mas
 
       N0 = m->eBands[i+1]-m->eBands[i];
       /* depth in 1/8 bits */
-      celt_assert(pulses[i]>=0);
+      celt_sig_assert(pulses[i]>=0);
       depth = celt_udiv(1+pulses[i], (m->eBands[i+1]-m->eBands[i]))>>LM;
 
 #ifdef FIXED_POINT
@@ -478,7 +478,7 @@ static void stereo_merge(celt_norm * OPUS_RESTRICT X, celt_norm * OPUS_RESTRICT 
 /* Decide whether we should spread the pulses in the current frame */
 int spreading_decision(const CELTMode *m, const celt_norm *X, int *average,
       int last_decision, int *hf_average, int *tapset_decision, int update_hf,
-      int end, int C, int M)
+      int end, int C, int M, const int *spread_weight)
 {
    int i, c, N0;
    int sum = 0, nbBands=0;
@@ -519,8 +519,8 @@ int spreading_decision(const CELTMode *m, const celt_norm *X, int *average,
          if (i>m->nbEBands-4)
             hf_sum += celt_udiv(32*(tcount[1]+tcount[0]), N);
          tmp = (2*tcount[2] >= N) + (2*tcount[1] >= N) + (2*tcount[0] >= N);
-         sum += tmp*256;
-         nbBands++;
+         sum += tmp*spread_weight[i];
+         nbBands+=spread_weight[i];
       }
    } while (++c<C);
 
@@ -541,10 +541,10 @@ int spreading_decision(const CELTMode *m, const celt_norm *X, int *average,
       else
          *tapset_decision=0;
    }
-   /*mprintf("%d %d %d\n", hf_sum, *hf_average, *tapset_decision);*/
+   /*printf("%d %d %d\n", hf_sum, *hf_average, *tapset_decision);*/
    celt_assert(nbBands>0); /* end has to be non-zero */
    celt_assert(sum>=0);
-   sum = celt_udiv(sum, nbBands);
+   sum = celt_udiv((opus_int32)sum<<8, nbBands);
    /* Recursive averaging */
    sum = (sum+*average)>>1;
    *average = sum;
@@ -776,6 +776,7 @@ static void compute_theta(struct band_ctx *ctx, struct split_ctx *sctx,
          time split, a step for stereo, and a triangular one for the rest. */
       if (stereo && N>2)
       {
+#if OPUS_STEREO_ENABLE
          int p0 = 3;
          int x = itheta;
          int x0 = qn/2;
@@ -794,6 +795,7 @@ static void compute_theta(struct band_ctx *ctx, struct split_ctx *sctx,
             ec_dec_update(ec,x<=x0?p0*x:(x-1-x0)+(x0+1)*p0,x<=x0?p0*(x+1):(x-x0)+(x0+1)*p0,ft);
             itheta = x;
          }
+#endif
       } else if (B0>1 || stereo) {
          /* Uniform pdf */
          if (encode)
@@ -837,6 +839,7 @@ static void compute_theta(struct band_ctx *ctx, struct split_ctx *sctx,
       }
       celt_assert(itheta>=0);
       itheta = celt_udiv((opus_int32)itheta*16384, qn);
+#if OPUS_STEREO_ENABLE
       if (encode && stereo)
       {
          if (itheta==0)
@@ -844,9 +847,13 @@ static void compute_theta(struct band_ctx *ctx, struct split_ctx *sctx,
          else
             stereo_split(X, Y, N);
       }
+#endif
       /* NOTE: Renormalising X and Y *may* help fixed-point a bit at very high rate.
                Let's do that at higher complexity */
-   } else if (stereo) {
+   } 
+#if OPUS_STEREO_ENABLE
+   else if (stereo) {
+
       if (encode)
       {
          inv = itheta > 8192 && !ctx->disable_inv;
@@ -871,6 +878,7 @@ static void compute_theta(struct band_ctx *ctx, struct split_ctx *sctx,
          inv = 0;
       itheta = 0;
    }
+#endif
    qalloc = ec_tell_frac(ec) - tell;
    *b -= qalloc;
 
@@ -1492,6 +1500,7 @@ void quant_all_bands(int encode, const CELTMode *m, int start, int end,
       else
          Y = NULL;
       N = M*eBands[i+1]-M*eBands[i];
+      celt_assert(N > 0);
       tell = ec_tell_frac(ec);
 
       /* Compute how many bits we want to allocate to this band */
@@ -1556,7 +1565,7 @@ void quant_all_bands(int encode, const CELTMode *m, int start, int end,
          always) be non-zero. */
       else
          x_cm = y_cm = (1<<B)-1;
-
+#if OPUS_STEREO_ENABLE
       if (dual_stereo && i==intensity)
       {
          int j;
@@ -1567,6 +1576,7 @@ void quant_all_bands(int encode, const CELTMode *m, int start, int end,
             for (j=0;j<M*eBands[i]-norm_offset;j++)
                norm[j] = HALF32(norm[j]+norm2[j]);
       }
+
       if (dual_stereo)
       {
          x_cm = quant_band(&ctx, X, N, b/2, B,
@@ -1575,7 +1585,11 @@ void quant_all_bands(int encode, const CELTMode *m, int start, int end,
          y_cm = quant_band(&ctx, Y, N, b/2, B,
                effective_lowband != -1 ? norm2+effective_lowband : NULL, LM,
                last?NULL:norm2+M*eBands[i]-norm_offset, Q15ONE, lowband_scratch, y_cm);
-      } else {
+      } else 
+#endif
+      {
+/* 单声道时Y为空 */
+#if OPUS_STEREO_ENABLE
          if (Y!=NULL)
          {
             if (theta_rdo && i < intensity)
@@ -1621,8 +1635,10 @@ void quant_all_bands(int encode, const CELTMode *m, int start, int end,
                ctx = ctx_save;
                OPUS_COPY(X, X_save, N);
                OPUS_COPY(Y, Y_save, N);
+#ifndef DISABLE_UPDATE_DRAFT
                if (i == start+1)
                   special_hybrid_folding(m, norm, norm2, start, M, dual_stereo);
+#endif
                /* Encode and round up. */
                ctx.theta_round = 1;
                x_cm = quant_band_stereo(&ctx, X, Y, N, b, B,
@@ -1645,7 +1661,9 @@ void quant_all_bands(int encode, const CELTMode *m, int start, int end,
                      effective_lowband != -1 ? norm+effective_lowband : NULL, LM,
                      last?NULL:norm+M*eBands[i]-norm_offset, lowband_scratch, x_cm|y_cm);
             }
-         } else {
+         } else 
+#endif   
+         {
             x_cm = quant_band(&ctx, X, N, b, B,
                   effective_lowband != -1 ? norm+effective_lowband : NULL, LM,
                   last?NULL:norm+M*eBands[i]-norm_offset, Q15ONE, lowband_scratch, x_cm|y_cm);

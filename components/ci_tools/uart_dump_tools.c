@@ -226,7 +226,7 @@ void uart_record_task(void *p_arg)
         g722_encode_and_send(record_rx_temp);
 #else
         /* 非4路压缩模式: 直接把收到的整帧经DMA发出, 恢复原始SDK直传行为
-           (2路=1024B交织L/R; 4路未压缩=2056B带帧头), 与 audio_debug_uart0_upload/
+           (2路=1024B交织L/R; 4路未压缩=2056B带帧头), 与 audio_debug_uart_upload/
            audio_debug_uart_4ch_upload 入队格式严格对应 */
         audio_pre_rslt_write_data_from_uart((uint32_t)record_rx_temp, (uint32_t)rx_size);
 #endif
@@ -314,7 +314,7 @@ void audio_debug_uart_4ch_upload(ci_wrapfft_audio *p_wrapfft_audio)
 }
 #else
 
-void audio_debug_uart0_upload(int16_t *left, int16_t *right, ci_wrapfft_audio *p_wrapfft_audio)
+void audio_debug_uart_upload(int16_t *left, int16_t *right, ci_wrapfft_audio *p_wrapfft_audio)
 {
     uint32_t block_size = AUDIO_CAP_POINT_NUM_PER_FRM * 2 * sizeof(int16_t);;
     int16_t *pcm_data_p = (int16_t *)tmp_voice_addr;

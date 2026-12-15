@@ -23,7 +23,6 @@
     "ci130x_system.h": "c",
     "alc_auto_switch.h": "c",
     "cias_voice_plyer_handle.h": "c",
-    "cias_circle_queue.h": "c",
     "ci110x_speex.h": "c",
     "simple_mp3_player.h": "c",
     "audio_play_decoder.h": "c",

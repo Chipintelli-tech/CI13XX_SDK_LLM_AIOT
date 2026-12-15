@@ -37,16 +37,15 @@ extern "C"
 #endif
 
 /* Max number of encoder channels (1/2) */
-#define ENCODER_NUM_CHANNELS                    1
+#define ENCODER_NUM_CHANNELS                    2
 /* Number of decoder channels (1/2) */
-#define DECODER_NUM_CHANNELS                    1
+#define DECODER_NUM_CHANNELS                    2
 
 #define MAX_FRAMES_PER_PACKET                   3
 
 /* Limits on bitrate */
 #define MIN_TARGET_RATE_BPS                     5000
 #define MAX_TARGET_RATE_BPS                     80000
-#define TARGET_RATE_TAB_SZ                      8
 
 /* LBRR thresholds */
 #define LBRR_NB_MIN_RATE_BPS                    12000
@@ -58,9 +57,14 @@ extern "C"
 #define MAX_CONSECUTIVE_DTX                     20      /* eq 400 ms */
 #define DTX_ACTIVITY_THRESHOLD                  0.1f
 
+/* VAD decision */
+#define VAD_NO_DECISION                         -1
+#define VAD_NO_ACTIVITY                         0
+#define VAD_ACTIVITY                            1
+
 /* Maximum sampling frequency */
 #define MAX_FS_KHZ                              16
-#define MAX_API_FS_KHZ                          16
+#define MAX_API_FS_KHZ                          48
 
 /* Signal types */
 #define TYPE_NO_VOICE_ACTIVITY                  0

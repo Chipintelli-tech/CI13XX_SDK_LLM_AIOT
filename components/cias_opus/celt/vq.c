@@ -25,7 +25,7 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "user_config.h"
+
 #ifdef HAVE_CONFIG_H
 #include "config.h"
 #endif
@@ -230,12 +230,12 @@ opus_val16 op_pvq_search_c(celt_norm *X, int *iy, int K, int N, int arch)
          pulsesLeft -= iy[j];
       }  while (++j<N);
    }
-   celt_assert2(pulsesLeft>=0, "Allocated too many pulses in the quick pass");
+   celt_sig_assert(pulsesLeft>=0);
 
    /* This should never happen, but just in case it does (e.g. on silence)
       we fill the first bin with pulses. */
 #ifdef FIXED_POINT_DEBUG
-   celt_assert2(pulsesLeft<=N+3, "Not enough pulses in the quick pass");
+   celt_sig_assert(pulsesLeft<=N+3);
 #endif
    if (pulsesLeft > N+3)
    {
@@ -411,6 +411,8 @@ int stereo_itheta(const celt_norm *X, const celt_norm *Y, int stereo, int N, int
    opus_val32 Emid, Eside;
 
    Emid = Eside = EPSILON;
+
+#if OPUS_STEREO_ENABLE
    if (stereo)
    {
       for (i=0;i<N;i++)
@@ -421,7 +423,9 @@ int stereo_itheta(const celt_norm *X, const celt_norm *Y, int stereo, int N, int
          Emid = MAC16_16(Emid, m, m);
          Eside = MAC16_16(Eside, s, s);
       }
-   } else {
+   } else 
+#endif
+   {
       Emid += celt_inner_prod(X, X, N, arch);
       Eside += celt_inner_prod(Y, Y, N, arch);
    }

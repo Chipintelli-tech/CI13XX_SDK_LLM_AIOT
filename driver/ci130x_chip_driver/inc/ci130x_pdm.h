@@ -607,7 +607,7 @@ void pdm_pga_gain_config_via_reg27_28_db(pdm_cha_sel_t cha,float gain_db);
 void pdm_hpout_mute(void);
 void pdm_hpout_mute_disable(void);
 void pdm_set_sample_rate(pdm_samplerate_t samplerate);
-
+void pdm_gain_set(pdm_cha_sel_t cha,float gain);
 
 void pdm_left_mic_reinit(void);
 void pdm_right_mic_reinit(void);

@@ -2,11 +2,10 @@
 #include <stdbool.h>
 #include <string.h>
 #include <math.h>
-#include "ci_gcc_doa.h"
 #include "ci_doa_apply.h"
 #include "bnpu_mem_manage.h"
-//#include "ci_nn_doa.h"
 #include "ci_nn_doa_init_param.h"
+#include "ci_gcc_doa_user.h"
 #include "status_share.h"
 #include "ci_log.h"
 #include "remote_api_for_bnpu.h"

@@ -36,7 +36,9 @@
 
 #define NPU_MODEL_BUFFER_SIZE (16*1024)
 
+#ifndef MAX_NPU_FLOAT_TO_INT16_NUM
 #define MAX_NPU_FLOAT_TO_INT16_NUM  (256)                       //每次float到int只能最多256个
+#endif
 
 #define NPU_MIN_SEG_NUM_8x8   (28)
 

@@ -40,12 +40,173 @@
 ****************************************************************************/
 volatile int sys_err_flag = false;
 #if AEC_TOP_CLIP_DETECT_ENABLE &&USE_AEC_MODULE
+#include "es7243e.h"
 extern aec_config_t aec_config;
+extern float es7243e_init_gain;
+
+typedef struct
+{
+    uint16_t aec_max_mic_energy[16];
+    uint16_t aec_max_ref_energy[16];
+    uint8_t inter_cnt;
+    uint8_t ref_inter_cnt;
+    bool aec_mic_gain_set_flag;
+    bool aec_ref_gain_set_flag;
+    uint8_t mic_gain_change_cnt;
+    uint8_t ref_gain_change_cnt;
+    uint8_t mic_top_clip_cnt;
+    uint8_t pre_mic_top_clip_cnt;
+    uint8_t ref_top_clip_cnt;
+    uint8_t pre_ref_top_clip_cnt;
+} aec_top_clip_ctx_t;
+
+static aec_top_clip_ctx_t g_aec_clip_ctx = {0};
 #endif
 /**************************************************************************
                     function
 ****************************************************************************/
+#if AEC_TOP_CLIP_DETECT_ENABLE && USE_AEC_MODULE
+void aec_top_clip_detect(uint32_t data_addr,uint32_t data_addr_ref)
+{
+    aec_top_clip_ctx_t *ctx = &g_aec_clip_ctx;
+    #if IF_USE_ANOTHER_CODEC_TO_GET_REF || REF_IN_FROM_INNER_CODEC
+    int16_t *ref_p = (int16_t *)data_addr_ref;
+    #endif
+    int16_t* data_p = (int16_t*)data_addr;
+    if(CI_SS_PLAY_STATE_PLAYING == ciss_get(CI_SS_PLAY_STATE))
+    {
 
+        for(int j = 0; j < 16; j++)
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                if(ctx->aec_max_mic_energy[j] < abs((data_p[2*j*16+2*i])))
+                ctx->aec_max_mic_energy[j] = abs((data_p[2*j*16+2*i]));
+                #if IF_USE_ANOTHER_CODEC_TO_GET_REF || REF_IN_FROM_INNER_CODEC
+                if(ctx->aec_max_ref_energy[j] < abs((ref_p[j*16+i])))
+                ctx->aec_max_ref_energy[j] = abs((ref_p[j*16+i]));
+                #else
+                if(ctx->aec_max_ref_energy[j] < abs((data_p[2*j*16+2*i+1])))
+                ctx->aec_max_ref_energy[j] = abs((data_p[2*j*16+2*i+1]));
+                #endif
+            }
+        }
+
+        for (int i = 0; i < 16; i++)
+        {
+            if(ctx->aec_max_mic_energy[i] > 30000)
+            ctx->mic_top_clip_cnt++;
+            if(ctx->aec_max_ref_energy[i] > 30000)
+            ctx->ref_top_clip_cnt++;
+        }
+
+        /* 间隔五帧再检查是否削顶，减小mic增益 */
+        if(ctx->inter_cnt < 5)
+        ctx->inter_cnt++;
+
+        if(ctx->ref_inter_cnt < 10)
+        ctx->ref_inter_cnt++;
+
+        if(ctx->ref_top_clip_cnt + ctx->pre_ref_top_clip_cnt >= 2) 
+        {
+            if(!ctx->aec_ref_gain_set_flag && ctx->ref_inter_cnt>=10)
+            {
+                ctx->ref_gain_change_cnt++;
+                ctx->ref_inter_cnt = 0;
+                #if IF_USE_ANOTHER_CODEC_TO_GET_REF
+                es7243e_init_gain -= 8.0f;
+                mprintf("ref gain reduce to =%d\r\n",(int32_t)es7243e_init_gain);
+                es7243e_alc_gate_en(ES7243E_ALC_ON);
+                es7243e_alc_maxgain_set(es7243e_init_gain);
+                es7243e_alc_gate_en(ES7243E_ALC_OFF);
+                #else
+                aec_config.alc_off_codec_adc_gain_r -= 8;
+                mprintf("ref gain reduce to %d\r\n",aec_config.alc_off_codec_adc_gain_r);
+                #endif
+                if(ctx->ref_gain_change_cnt >= 2) /*最多减少2次ref增益*/
+                {
+                    ctx->aec_ref_gain_set_flag = true;
+                }
+            }
+            ciss_set(CI_SS_AEC_TOP_CLIP,1);
+            #if IF_USE_ANOTHER_CODEC_TO_GET_REF
+            mprintf("AEC ref top clip!! suggest reduce OUTSIDE_CODEC_GAIN \r\n");
+            #else
+            mprintf("AEC ref top clip!! suggest reduce AEC_PGA_GAIN \r\n");
+            #endif
+        }
+        
+        if(ctx->mic_top_clip_cnt + ctx->pre_mic_top_clip_cnt >= 2) 
+        {
+            if(!ctx->aec_mic_gain_set_flag && ctx->inter_cnt>=5)
+            {
+                ctx->mic_gain_change_cnt++;
+                ctx->inter_cnt = 0;
+                aec_config.alc_off_codec_adc_gain_l -= AEC_TOP_CLIP_REDUCE_GAIN;
+                #if OFFLINE_DUAL_MIC_ALG_SUPPORT
+                aec_config.alc_off_codec_adc_gain_r -= AEC_TOP_CLIP_REDUCE_GAIN;
+                #endif
+                mprintf("mic gain reduce to %d\r\n",aec_config.alc_off_codec_adc_gain_l);
+                if(ctx->mic_gain_change_cnt >= 3) /* 快速减少3次mic增益，每次不减少太多，可以保证在不削顶情况下mic最大的增益 */
+                {
+                    ctx->aec_mic_gain_set_flag = true;
+                }
+            }
+            ciss_set(CI_SS_AEC_TOP_CLIP,1);
+            mprintf("AEC mic top clip!!\r\n");
+        }
+
+        
+        ctx->pre_ref_top_clip_cnt = ctx->ref_top_clip_cnt;
+        ctx->ref_top_clip_cnt = 0;
+        for (int i = 0; i < 16; i++)
+        {
+            ctx->aec_max_ref_energy[i] = 0;
+        }
+
+        ctx->pre_mic_top_clip_cnt = ctx->mic_top_clip_cnt;
+        ctx->mic_top_clip_cnt = 0;
+        for (int i = 0; i < 16; i++)
+        {
+            ctx->aec_max_mic_energy[i] = 0;
+        }
+    }
+    else if(CI_SS_PLAY_STATE_IDLE == ciss_get(CI_SS_PLAY_STATE))
+    {
+        /*播放结束后把  mic、ref 增益还原到削顶前的状态增益 */
+        if(0 != ctx->mic_gain_change_cnt)
+        {
+            ctx->aec_mic_gain_set_flag = false;
+            aec_config.alc_off_codec_adc_gain_l += ctx->mic_gain_change_cnt * AEC_TOP_CLIP_REDUCE_GAIN;
+            #if OFFLINE_DUAL_MIC_ALG_SUPPORT
+            aec_config.alc_off_codec_adc_gain_r += ctx->mic_gain_change_cnt * AEC_TOP_CLIP_REDUCE_GAIN;
+            #endif
+            mprintf("play idle mic gain back to %d\r\n",aec_config.alc_off_codec_adc_gain_l);
+            ctx->mic_gain_change_cnt = 0;
+        }
+
+        if(0 != ctx->ref_gain_change_cnt)
+        {
+            ctx->aec_ref_gain_set_flag = false;
+            #if IF_USE_ANOTHER_CODEC_TO_GET_REF
+            es7243e_init_gain += (float)ctx->ref_gain_change_cnt * 8.0f;
+            mprintf("play idle ref gain back to =%d\r\n",(int32_t)es7243e_init_gain);
+            es7243e_alc_gate_en(ES7243E_ALC_ON);
+            es7243e_alc_maxgain_set(es7243e_init_gain);
+            es7243e_alc_gate_en(ES7243E_ALC_OFF);
+            #else
+            aec_config.alc_off_codec_adc_gain_r += ctx->ref_gain_change_cnt * 8;
+            mprintf("play idle ref gain back to %d\r\n",aec_config.alc_off_codec_adc_gain_r);
+            #endif
+            ctx->ref_gain_change_cnt = 0;
+        }
+    }
+    else
+    {
+        /*noting*/
+    }
+}
+#endif
 static void send_audio_data_to_asr(uint32_t buf, uint32_t size)
 {
     extern int get_asrtop_asrfrmshift(void);
@@ -310,7 +471,6 @@ void audio_in_manage_inner_task(void *p)
     cm_start_codec(REF_RECORD_CODEC_ID, CODEC_INPUT);
 #endif
 #if REF_IN_FROM_INNER_CODEC
-    ref_inner_codec_registe();
     cm_set_codec_alc(REF_RECORD_INNER_CODEC_ID, CM_CHA_LEFT,  DISABLE);   
     cm_set_codec_adc_gain(REF_RECORD_INNER_CODEC_ID, CM_CHA_LEFT, AEC_PGA_GAIN_L);
     cm_set_codec_alc(REF_RECORD_INNER_CODEC_ID, CM_CHA_RIGHT,  DISABLE);
@@ -408,75 +568,11 @@ void audio_in_manage_inner_task(void *p)
             continue;
         }
 #if AEC_TOP_CLIP_DETECT_ENABLE && USE_AEC_MODULE
-        static uint16_t aec_max_mic_energy[16] = {0};
-        static uint8_t inter_cnt = 0;
-        static bool aec_mic_gain_set_flag = false;
-        static uint8_t mic_gain_change_cnt = 0;
-        static uint8_t mic_top_clip_cnt = 0;
-        static uint8_t pre_mic_top_clip_cnt = 0;
-        int16_t* data_p = (int16_t*)data_addr;
-        if(CI_SS_PLAY_STATE_PLAYING == ciss_get(CI_SS_PLAY_STATE))
-        {
-
-            for(int j = 0; j < 16; j++)
-            {
-                for (int i = 0; i < 16; i++)
-                {
-                    if(aec_max_mic_energy[j] < abs((data_p[2*j*16+2*i])))
-                    aec_max_mic_energy[j] = abs((data_p[2*j*16+2*i]));
-                }
-            }
-
-            for (int i = 0; i < 16; i++)
-            {
-                if(aec_max_mic_energy[i] > 30000)
-                mic_top_clip_cnt++;
-            }
-
-            //间隔五帧再检查是否削顶，减小mic增益
-            if(inter_cnt < 5)
-            inter_cnt++;
-            if(mic_top_clip_cnt + pre_mic_top_clip_cnt >= 2) 
-            {
-                if(!aec_mic_gain_set_flag && inter_cnt>=5)
-                {
-                    mic_gain_change_cnt++;
-                    inter_cnt =0;
-                    aec_config.alc_off_codec_adc_gain_l -= AEC_TOP_CLIP_REDUCE_GAIN;
-                    #if OFFLINE_DUAL_MIC_ALG_SUPPORT
-                    aec_config.alc_off_codec_adc_gain_r -= AEC_TOP_CLIP_REDUCE_GAIN;
-                    #endif
-                    mprintf("mic gain reduce to %d\r\n",aec_config.alc_off_codec_adc_gain_l);
-                    if(mic_gain_change_cnt >= 3)//快速减少3次mic增益，每次不减少太多，可以保证在不削顶情况下mic最大的增益
-                    {
-                        aec_mic_gain_set_flag = true;
-                    }
-                }
-                ciss_set(CI_SS_AEC_TOP_CLIP,1);
-                mprintf("--CI_SS_AEC_TOP_CLIP1!!\r\n");
-            }
-
-            pre_mic_top_clip_cnt = mic_top_clip_cnt;
-            mic_top_clip_cnt = 0;
-            for (int i = 0; i < 16; i++)
-            {
-                aec_max_mic_energy[i] = 0;
-            }
-        }
-        else
-        {
-            if(0 != mic_gain_change_cnt)
-            {
-                aec_mic_gain_set_flag = false;
-                aec_config.alc_off_codec_adc_gain_l += mic_gain_change_cnt * AEC_TOP_CLIP_REDUCE_GAIN;
-                #if OFFLINE_DUAL_MIC_ALG_SUPPORT
-                aec_config.alc_off_codec_adc_gain_r += mic_gain_change_cnt * AEC_TOP_CLIP_REDUCE_GAIN;
-                #endif
-                mprintf("play idle mic gain back to %d\r\n",aec_config.alc_off_codec_adc_gain_l);
-                mic_gain_change_cnt = 0;
-            }
-
-        }
+#if IF_USE_ANOTHER_CODEC_TO_GET_REF || REF_IN_FROM_INNER_CODEC
+        aec_top_clip_detect(data_addr,data_addr_ref);
+#else
+        aec_top_clip_detect(data_addr,0);
+#endif
 #endif
         audio_in_get_voice_t voice_info_str;
         voice_info_str.cha_num = 1;

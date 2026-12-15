@@ -26,7 +26,7 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "user_config.h"
+
 #ifdef HAVE_CONFIG_H
 #include "config.h"
 #endif
@@ -207,12 +207,12 @@ static void compute_allocation_table(CELTMode *mode)
       }
    }
 
-   /*mprintf ("\n");
+   /*printf ("\n");
    for (i=0;i<BITALLOC_SIZE;i++)
    {
       for (j=0;j<mode->nbEBands;j++)
-         mprintf ("%d ", allocVectors[i*mode->nbEBands+j]);
-      mprintf ("\n");
+         printf ("%d ", allocVectors[i*mode->nbEBands+j]);
+      printf ("\n");
    }
    exit(0);*/
 

@@ -46,5 +46,34 @@ void userapp_deal_key_msg(sys_msg_key_data_t  *key_msg);
 }
 #endif
 
+// 如下宏仅在UART_PROTOCOL_VER==3时使用
+#define PLAY_MAXIMUM_VOLUME   (-1)
+#define PLAY_MINIMUM_VOLUME   (-1)
+#define PLAY_TURN_UP_VOLUME   (-1)
+#define PLAY_TURN_DOWN_VOLUME (-1)
+#define PLAY_ENABLE           (-1)
+#define PLAY_DISABLE          (-1)
+
+
+#define MULTI_WAKE_UP_NET_SWITCH 0
+#define SWITCH_WAKEWORD_ID  0
+
+
+typedef struct
+{
+    uint16_t cmd_id;             /* 唤醒词的命令词id或切换命令id  */
+    uint8_t  net_id;             /* 唤醒网络id       */
+    uint16_t play_id;            /* 切换后的播报id   */
+}wakeup_data;
+
+
+int volume_control_by_cmdid(uint16_t funID);
+int change_wakeup_net_by_cmdid(uint16_t funID);
+int change_wakeup_net_by_asr(void);
+uint8_t get_wakeup_net_by_cmd_id(uint16_t cmd_id);
+extern uint8_t get_wakeup_net(void);
+extern void set_wakeup_net(uint8_t wakeup_net);
+uint16_t get_wakeword_play_id_by_net_id(uint8_t net_id);
+int change_wakeup_net_by_assign_cmd_id(uint16_t funID);
 #endif
 

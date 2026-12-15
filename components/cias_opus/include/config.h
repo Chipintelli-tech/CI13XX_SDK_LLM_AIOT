@@ -29,7 +29,52 @@ POSSIBILITY OF SUCH DAMAGE.
 /* Comment out the next line for floating-point code */
 
 #ifndef OPUS_CONFIG_H
-#define OPUS_CONFIG_H
-#include "version.h" 
+#define OPUS_CONFIG_H 
+
+#include "user_config.h"
+#include "ci_log.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+/** 
+ * @brief OPUS SILK引擎使能
+ * @note  默认关闭，1为开启，0为关闭
+ * @note 资源紧张时，建议关闭
+*/
+#ifndef OPUS_SILK_ENABLE
+#define OPUS_SILK_ENABLE    0
+#endif
+/**
+ * @brief OPUS 双声道支持
+ * @note  默认关闭，1为开启，0为关闭
+ * @note  资源紧张时，建议关闭
+ */
+#ifndef OPUS_STEREO_ENABLE
+#define OPUS_STEREO_ENABLE  0
+#endif
+/**
+ * @brief OPUS 可变比特率支持
+ * @note  默认关闭，1为开启，0为关闭
+ * @note  资源紧张时，建议关闭
+ */
+#ifndef OPUS_VBR_ENABLE
+#define OPUS_VBR_ENABLE     0
+#endif
+/** 
+ * @brief OPUS 计算复杂度等级
+ * @note  默认4，范围0-10
+ * @note 取值大于等于5时会开启高通滤波器
+*/
+#ifndef OPUS_COMPLEXITY_LEVEL
+#define OPUS_COMPLEXITY_LEVEL 4
+#endif
+
+
+#ifdef OPUS_DEBUG
+#define opus_debug(fmt, ...)    mprintf(fmt, ##__VA_ARGS__)
+#else
+#define opus_debug(fmt, ...)
+#endif
 
 #endif /* CONFIG_H */

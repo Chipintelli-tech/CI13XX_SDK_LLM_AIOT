@@ -1781,7 +1781,7 @@ void registe_decoder_ops(audio_play_decoder_ops_t *registe_ops)
  */
 int32_t audio_play_init(void)
 {
-#if AUDIO_PLAYER_ENABLE
+#if USE_AUDIO_PLAYER_FMT
 /* 注册prompt解码器 */
 #if USE_PROMPT_DECODER
     registe_decoder_ops(&prompt_decoder);

@@ -26,6 +26,7 @@
 #include "ci130x_lowpower.h"
 #include "ci130x_core_misc.h"
 #include "voice_module_uart_protocol.h"
+#include "voice_module_uart_protocol_g3.h"
 #include "prompt_player.h"
 #include "product_semantic.h"
 #include "ci_nvdata_manage.h"
@@ -63,7 +64,7 @@ struct sys_manage_type
     uint8_t is_fisrt_wakeup_state;
     uint8_t volset;                     /* 音量设置                                 */
     uint8_t pause_asr_count;            /* 用于保证语音识别开关配对                 */
-
+    uint8_t wakeup_net;                /* 唤醒网络*/
     #if USE_AEC_MODULE
     TimerHandle_t intercept_timer_handle;
     #endif
@@ -382,7 +383,11 @@ void change_asr_wakeup_word(void)
     dynmic_confidence_en_cfg(0);
     #endif
     #if USE_SEPARATE_WAKEUP_EN
+    #if(MULTI_WAKE_UP_NET_SWITCH)
+    cmd_info_change_cur_model_group(sys_manage_data.wakeup_net);
+    #else
     cmd_info_change_cur_model_group(1);
+	#endif
     ignore_asr_msg++;
 
     sys_msg_t send_msg;
@@ -509,6 +514,13 @@ void exit_wakeup_deal(uint32_t asr_busy_check)
     #if PLAY_EXIT_WAKEUP_EN
     #if CLOUD_ANS_TIME_OUT_ENEABLE
     xTimerStop(gCiasAiotRunParam.cloud_ans_count_timer, 0);
+    #endif
+    #if AUDIO_UPLOAD_IS_WAKEUP
+    if(gCiasAiotRunParam.is_vad_on_flag && !gCiasAiotRunParam.is_vad_force_on_flag)
+    {
+        gCiasAiotRunParam.is_vad_on_flag = false;
+        cias_aiot_vad_end_handle(0x0);
+    }
     #endif
     /*play exit wakeup voice*/
     if(gCiasAiotFuncParam.is_play_exit_wakeup_voice)    //对串口指令设置有效
@@ -710,22 +722,44 @@ uint8_t vol_set(char vol)
     if(vol <= VOLUME_MAX && vol >= VOLUME_MIN && sys_manage_data.volset != vol)
     {
         sys_manage_data.volset = vol;
+        //67*vol/VOLUME_MAX + 7为经验值，超过可能会导致喇叭输出失真
         audio_play_set_vol_gain(67*vol/VOLUME_MAX + 7);
 
         uint8_t volume;
         uint16_t real_len;
-        if(CINV_OPER_SUCCESS != cinv_item_read(NVDATA_ID_VOLUME, sizeof(volume), &volume, &real_len))
+        uint8_t i=0;
+        cinv_item_ret_t ret = CINV_ITEM_UNINIT;
+        for(i=0;i<3;i++)
         {
-            /* nvdata内无播放音量则配置为初始默认音量并写入nv */
-            volume = VOLUME_DEFAULT;
-            cinv_item_init(NVDATA_ID_VOLUME, sizeof(volume), &volume);
-        }
-        else
-        {
-            if(volume != vol)
+            ret = cinv_item_read(NVDATA_ID_VOLUME, sizeof(volume), &volume, &real_len);
+            if(CINV_OPER_SUCCESS != ret)
             {
-                cinv_item_write(NVDATA_ID_VOLUME, sizeof(sys_manage_data.volset), &sys_manage_data.volset);
+                /* nvdata内无播放音量则配置为初始默认音量并写入nv */
+                volume = VOLUME_DEFAULT;
+                cinv_item_init(NVDATA_ID_VOLUME, sizeof(volume), &volume);
+                mprintf("cinv_item_read err %d!\r\n",ret);
             }
+            else
+            {
+                /*音量有效性检查*/
+                if(volume > VOLUME_MAX || volume < VOLUME_MIN)
+                {
+                    mprintf("volume =%2x\r\n",volume);
+                    vTaskDelay(pdMS_TO_TICKS(100));
+                    continue;
+                }
+                if(volume != vol)
+                {
+                    cinv_item_write(NVDATA_ID_VOLUME, sizeof(sys_manage_data.volset), &sys_manage_data.volset);
+                }
+                break;
+            }            
+        }
+        if(i == 3)
+        {
+            mprintf("volume nv write err\n");
+            UartPollingSenddone((UART_TypeDef*)CONFIG_CI_LOG_UART);
+            dpmu_software_reset_system_config();
         }
 
     }
@@ -736,6 +770,33 @@ uint8_t vol_get(void)
 {
     return sys_manage_data.volset;
 }
+# if MULTI_WAKE_UP_NET_SWITCH
+uint8_t get_wakeup_net(void)
+{
+    return sys_manage_data.wakeup_net;
+}
+void set_wakeup_net(uint8_t wakeup_net)
+{
+    if (wakeup_net > 0  && sys_manage_data.wakeup_net != wakeup_net)
+    {
+        cmd_info_change_cur_model_group(wakeup_net);
+        sys_manage_data.wakeup_net = wakeup_net;
+        sys_manage_data.wakeup_state = SYS_STATE_UNWAKEUP;
+        cinv_item_write(NVDATA_ID_USER_WAKEUP_NET, sizeof(sys_manage_data.wakeup_net), &sys_manage_data.wakeup_net);
+    }
+}
+void init_wakeup_net()
+{
+    uint8_t wakeup_net;
+    uint16_t real_len;
+    if (CINV_OPER_SUCCESS != cinv_item_read(NVDATA_ID_USER_WAKEUP_NET, sizeof(wakeup_net), &wakeup_net, &real_len))
+    {
+        wakeup_net = 1;
+        cinv_item_init(NVDATA_ID_USER_WAKEUP_NET, sizeof(wakeup_net), &wakeup_net);
+    }
+    set_wakeup_net(wakeup_net);
+}
+#endif
 
 /**
  * @brief 系统消息任务资源初始化
@@ -905,6 +966,9 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             asr_wakeup_on_handle();
             #if AUDIO_DATA_UPLOAD_BY_UART
             weakup_asr_hander = cmd_handle;
+            #if AUDIO_UPLOAD_IS_WAKEUP
+            cias_aiot_vad_start_handle(VAD_START);
+            #endif
             #endif
             /*updata wakeup state*/
             ciss_set(CI_SS_CMD_STATE,CI_SS_CMD_IS_WAKEUP);
@@ -914,7 +978,11 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
                 enter_wakeup_deal(gCiasAiotFuncParam.wake_up_continue_timeout*1000,cmd_handle);    /*updata wakeup state*/
             }
         }
+        #if !ONE_SHOT_ENABLE
         else if (SYS_STATE_WAKEUP == get_wakeup_state())
+        #else
+        else
+        #endif
         {
             #if AUDIO_DATA_UPLOAD_BY_UART
             mprintf("----cias_aiot_vad_end_handle---\n");
@@ -942,11 +1010,14 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             cmd_id_buf[0]= (cmd_id & 0xff);
             cmd_id_buf[1] = ((cmd_id >> 8) & 0xff);
             cias_send_cmd_and_data(LOCAL_ASR_RESULT_NOTIFY, cmd_id_buf, 2, DEF_FILL);  // 发送本地识别通知  
-            #if LOCAL_REC_VAD_END_ENABLE
-            //重置录音参数
-            gCiasAiotRunParam.is_vad_on_flag = false;
-            gCiasAiotRunParam.local_asr_finish_flag = true;
-            cias_aiot_vad_end_handle(1);
+            #if LOCAL_REC_VAD_END_ENABLE && !AUDIO_UPLOAD_IS_WAKEUP
+            if(gCiasAiotRunParam.is_vad_on_flag && !gCiasAiotRunParam.is_vad_force_on_flag)
+            {
+                //重置录音参数
+                gCiasAiotRunParam.is_vad_on_flag = false;
+                gCiasAiotRunParam.local_asr_finish_flag = true;
+                cias_aiot_vad_end_handle(1);
+            }
             #endif
 #endif
             ci_loginfo(LOG_USER,"asr cmd_id:%d,semantic_id:%08x\n", cmd_id, semantic_id);
@@ -1031,14 +1102,29 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             asr_wakeup_on_handle();
             #if AUDIO_DATA_UPLOAD_BY_UART
             weakup_asr_hander = cmd_handle;
+            #if AUDIO_UPLOAD_IS_WAKEUP
+            cias_aiot_vad_start_handle(VAD_START);
+            #endif
             #endif
             /*updata wakeup state*/
             ciss_set(CI_SS_CMD_STATE,CI_SS_CMD_IS_WAKEUP);
             ciss_set(CI_SS_CMD_STATE_FOR_SSP,CI_SS_CMD_IS_WAKEUP);
+            #if MULTI_WAKE_UP_NET_SWITCH
+            uint16_t cmd_id = cmd_info_get_command_id(cmd_handle);
+            if(get_wakeup_net_by_cmd_id(cmd_id) == get_wakeup_net())
+            {
+                enter_wakeup_deal(gCiasAiotFuncParam.wake_up_continue_timeout*1000,cmd_handle);    /*updata wakeup state*/
+            }
+            #else
             enter_wakeup_deal(gCiasAiotFuncParam.wake_up_continue_timeout*1000,cmd_handle);    /*updata wakeup state*/
+            #endif
 
         }
+        #if !ONE_SHOT_ENABLE
         else if (SYS_STATE_WAKEUP == get_wakeup_state())
+        #else
+        else
+        #endif
         {
         #if AUDIO_DATA_UPLOAD_BY_UART
             if(cmd_handle == weakup_asr_hander)
@@ -1066,11 +1152,14 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             cmd_id_buf[0]= (cmd_id & 0xff);
             cmd_id_buf[1] = ((cmd_id >> 8) & 0xff);
             cias_send_cmd_and_data(LOCAL_ASR_RESULT_NOTIFY, cmd_id_buf, 2, DEF_FILL);  // 发送本地识别通知  
-            #if LOCAL_REC_VAD_END_ENABLE
-            //重置录音参数
-            gCiasAiotRunParam.is_vad_on_flag = false;
-            gCiasAiotRunParam.local_asr_finish_flag = true;
-            cias_aiot_vad_end_handle(1);
+            #if LOCAL_REC_VAD_END_ENABLE && !AUDIO_UPLOAD_IS_WAKEUP
+            if(gCiasAiotRunParam.is_vad_on_flag && !gCiasAiotRunParam.is_vad_force_on_flag)
+            {
+                //重置录音参数
+                gCiasAiotRunParam.is_vad_on_flag = false;
+                gCiasAiotRunParam.local_asr_finish_flag = true;
+                cias_aiot_vad_end_handle(1);
+            }
             #endif
 #endif
             ci_loginfo(LOG_USER,"asr cmd_id:%d,semantic_id:%08x\n", cmd_id, semantic_id);
@@ -1105,7 +1194,22 @@ void sys_deal_asr_msg(sys_msg_asr_data_t *asr_msg)
             send_msg.msg_data.cmd_info_data.cmd_info_status = MSG_CMD_INFO_STATUS_ENABLE_EXIT_WAKEUP;
             send_msg_to_sys_task(&send_msg, NULL);
         }
+        #if MULTI_WAKE_UP_NET_SWITCH
+        if(cmd_info_is_wakeup_word(cmd_handle))
+        {
+            uint16_t cmd_id = cmd_info_get_command_id(cmd_handle);
+            if(get_wakeup_net_by_cmd_id(cmd_id) == get_wakeup_net())
+            {
+                sys_asr_result_hook(cmd_handle, asr_msg->asr_score);
+            }
+        }
+        else
+        {
+            sys_asr_result_hook(cmd_handle, asr_msg->asr_score);
+        }
+        #else
         sys_asr_result_hook(cmd_handle, asr_msg->asr_score);
+        #endif
     }
     else if((MSG_ASR_STATUS_NO_RESULT == asr_msg->asr_status)||
         (MSG_ASR_STATUS_VAD_END == asr_msg->asr_status))
@@ -1198,6 +1302,9 @@ void UserTaskManageProcess(void *p_arg)
                 /* 音频采集任务消息，目前处理音频采集开启完成，在这里播放欢迎词 */
                 case SYS_MSG_TYPE_AUDIO_IN_STARTED:
                 {
+                    #if MULTI_WAKE_UP_NET_SWITCH
+                    init_wakeup_net();
+                    #endif
                     #if (EXCEPTION_RST_SKIP_BOOT_PROMPT)
                     if (RETURN_OK != scu_get_system_reset_state())
                     {

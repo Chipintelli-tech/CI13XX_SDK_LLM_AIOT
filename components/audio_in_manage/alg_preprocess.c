@@ -26,7 +26,6 @@
 #include "ci_bf.h"
 #include "ci_dereverb.h"
 #include "ci_adapt_aec.h"
-#include "ci_gcc_doa.h"
 #include "ci_doa_apply.h"
 #include "ci_pwk.h"
 #include "ci_nn_doa_init_param.h"
@@ -46,7 +45,7 @@
 #include "remote_api_for_bnpu.h"
 #include "status_share.h"
 #include "noise_energy_estimation_api.h"
-
+#include "ci_gcc_doa_user.h"
 extern int get_vad_state(float *fft_data, float *);
 extern int apply_asr_data_deal(int vad_state, float **psd, short *pcm_data, int total_channel_nums);
 #if USE_SED
@@ -102,17 +101,17 @@ ci_ssp_config_t g_ci_ssp_config = {
 #else
 	.tra_denoise = {false, NULL, NULL, NULL},
 #endif
-#if USE_NN_VAD
-	.nn_vad = {false, ci_nn_vad_module_init, ci_nn_vad_processing, NULL},
-#else
-	.nn_vad = {false, NULL, NULL, NULL},
-#endif
 #if USE_PWK
 	.pwk = {true, ci_pwk_module_init, ci_pwk_processing, NULL}, //ci_pwk_processing
 #else
 	.pwk = {false, NULL, NULL, NULL},
 #endif
 	.istft = {true, ci_istft_module_init, ci_istft_processing, NULL},
+#if USE_NN_VAD
+	.nn_vad = {false, ci_nn_vad_module_init, ci_nn_vad_processing, NULL},
+#else
+	.nn_vad = {false, NULL, NULL, NULL},
+#endif
 	.iis_out_audio = {true, ci_iis_out_audio_module_init, ci_iis_out_audio_processing, NULL},
 #if USE_SED
 	.sed = {true, ci_sed_module_init, ci_sed_processing, NULL},
@@ -324,35 +323,29 @@ void *ci_nn_denoise_module_init(void *module_config, void *wrapfft_audio_t)
 
 int ci_nn_denoise_processing(void *handle, void *wrapfft_audio_t)
 {
-#if USE_AEC_MODULE
-	if(ciss_get(CI_SS_AEC_WORK_STATE))
-	return 0;
-#endif
 	int ret = 0;
 	ci_wrapfft_audio *wrapfft_audio_st = (ci_wrapfft_audio *)wrapfft_audio_t;
 	uint16_t frm_size = FREQ_SIZE * 2 * sizeof(float);
     memcpy(wrapfft_audio_st->ssp_dst_data,  wrapfft_audio_st->fft_mic_out[0], 256*2*sizeof(float));
+	if(ciss_get(CI_SS_AEC_WORK_STATE))
+	{
+		return ret;
+	}
 	ret = ci_nn_denoise_deal(handle, wrapfft_audio_st->fft_mic_out[0], wrapfft_audio_st->fft_mic_out[0],wrapfft_audio_st->noise_log_energy);     //fft_输入_fft_输出
 	return ret;
 }
 #endif
 
+#if USE_NN_VAD
 //tvad 参数初始化
 void ci_nn_vad_module_init(void *module_config, void *wrapfft_audio_t)
 {
-	//mprintf("========tvad_init\n");
+	// mprintf("========tvad_init\n");
     tvad_handle tvad = NULL;
     tvad = get_tvad_handle(); //返回句柄
 	uint32_t size_start = get_alg_malloc_size() + get_remote_calloc_size();
     tvad_init(tvad);
-	tvad_config_t* m_tvad_config = (tvad_config_t*)module_config;
-    set_tvad_sensitity_level(m_tvad_config->tvad_start_sen);
-    tvad_set_out_time_end(m_tvad_config->tvad_on_timeout);
-    tvad_set_max_valid_frame_num( m_tvad_config->tvad_valid_num);
-    tvad_set_end_delay_frames(m_tvad_config->tvad_end_delay);
-    tvad_set_out_time_enable( m_tvad_config->tvad_timeout_enable);
-	tvad_set_min_speech_db(m_tvad_config->tvad_min_speech_db);
-	tvad_set_upload_mode(m_tvad_config->vad_upload_mode);
+	// nn_vad_config_t* m_tvad_config = (nn_vad_config_t*)module_config;
 	uint32_t tvad_version = ci_tvad_version();
 	uint32_t size_stop = get_alg_malloc_size() + get_remote_calloc_size();
 	ci_logdebug(LOG_SSP_MODULE, "tvad use mem size = %d\n", size_stop - size_start);
@@ -360,42 +353,12 @@ void ci_nn_vad_module_init(void *module_config, void *wrapfft_audio_t)
    
 }
 
-
 int ci_nn_vad_processing(void *handle, void *wrapfft_audio_t)
 {
-	ci_ss_nn_vad_param_state_t nn_vad_set_state = ciss_get(CI_SS_NN_VAD_PARAM_SET);
-	tvad_config_t* tvad_param = (tvad_config_t*)(g_ci_ssp_config.nn_vad.module_config); 
-	switch (nn_vad_set_state)
-	{
-		case CI_SS_NN_VAD_PARAM_END_DELAY:
-		tvad_set_end_delay_frames(tvad_param->tvad_end_delay);
-		break;
-		case CI_SS_NN_VAD_PARAM_OUT_END_EN:
-		tvad_set_out_time_enable(tvad_param->tvad_timeout_enable);
-		break;
-		case CI_SS_NN_VAD_PARAM_OUT_END:
-		tvad_set_out_time_end(tvad_param->tvad_on_timeout);
-		break;
-		case CI_SS_NN_VAD_PARAM_SEN_LEVEL:
-		set_tvad_sensitity_level(tvad_param->tvad_start_sen);
-		break;
-		case CI_SS_NN_VAD_PARAM_VALID_FRAME:
-		tvad_set_max_valid_frame_num(tvad_param->tvad_valid_num);
-		break;
-		case CI_SS_NN_VAD_PARAM_MIN_SPEECH:
-		tvad_set_min_speech_db(tvad_param->tvad_min_speech_db);
-		break;
-		case CI_SS_NN_VAD_PARAM_UPLOAD_MODE:
-		clear_tvad_vad_start_flag();
-		tvad_set_upload_mode(tvad_param->vad_upload_mode);
-		break;
-	default:
-		return 0;
-		break;
-	}
-	ciss_set(CI_SS_NN_VAD_PARAM_SET,CI_SS_NN_VAD_PARAM_IDLE);
+	calc_update_tvad_state(g_wrapfft_audio->dst[0], 160);
 	return 0;
 }
+#endif
 
 #if USE_NN_DOA || USE_GCC_DOA
 //AI-DOA模块-新的doa模块
@@ -445,7 +408,7 @@ void *ci_doa_module_init(void *module_config, void *wrapfft_audio_t)
 #endif
 	uint32_t size_stop = get_alg_malloc_size() + get_remote_calloc_size();
 	ci_logdebug(LOG_SSP_MODULE, "doa_version = %d\n", doa_version);
-#if !USE_AEC_MODULE
+#if (!USE_AEC_MODULE && USE_NN_DOA) || USE_GCC_DOA
 	ci_logdebug(LOG_SSP_MODULE, "doa use mem size = %d\n", size_stop - size_start);
 #endif
 	return handle_ptr;
@@ -580,6 +543,7 @@ int ci_bf_processing(void *handle, void *wrapfft_audio_t)
 }
 
 //aec模块
+#if USE_AEC_MODULE
 void *ci_aec_module_init(void *module_config, void *wrapfft_audio_t)
 {
 	uint32_t size_start = get_alg_malloc_size() + get_remote_calloc_size();
@@ -592,14 +556,14 @@ void *ci_aec_module_init(void *module_config, void *wrapfft_audio_t)
 	uint32_t size_stop = get_alg_malloc_size() + get_remote_calloc_size();
 	uint32_t aec_version = ci_adapt_aec_version();
 	ci_logdebug(LOG_SSP_MODULE, "aec_version = %d\n", aec_version);
-#if !USE_NN_DOA && !USE_GCC_DOA
+#if !USE_NN_DOA
 	ci_logdebug(LOG_SSP_MODULE, "aec use mem size = %d\n", size_stop - size_start);
 #endif
 	aec_config_t *aec_config1 = module_config;
 
 	return handle_ptr;
 }
-//aec单帧耗时700us，加上vad通路，需要880us
+//aec单帧耗时700us
 int ci_aec_processing(void *handle, void *wrapfft_audio_t)
 {
 #if USE_CWSL && USE_AEC_MODULE
@@ -614,26 +578,18 @@ int ci_aec_processing(void *handle, void *wrapfft_audio_t)
 	bool aec_process_enable = ci_aec_application_enable(wrapfft_audio_st);
 	if (aec_process_enable && !ciss_get(CI_SS_AEC_TOP_CLIP) && !get_aec_ampl_mute_flag())
 	{
-		ret = ci_adapt_aec_deal(handle, wrapfft_audio_st->fft_mic_out, wrapfft_audio_st->fft_ref_out, wrapfft_audio_st->fft_mic_out,wrapfft_audio_st->ssp_dst_data);
+		ret = ci_adapt_aec_deal(handle, wrapfft_audio_st->fft_mic_out, wrapfft_audio_st->fft_ref_out, wrapfft_audio_st->fft_mic_out);
 	}
 	else
 	{
 
-		if(ciss_get(CI_SS_AEC_WORK_STATE))
-		{
-			memcpy(wrapfft_audio_st->ssp_dst_data,  wrapfft_audio_st->fft_mic_out[0], 256*2*sizeof(float));
-		}
-
 		if(get_aec_ampl_mute_flag() || ciss_get(CI_SS_AEC_TOP_CLIP))
 		{
 			Complex ** mic_fft = (Complex **) wrapfft_audio_st->fft_mic_out;
-			Complex * ssp_dst_fft = (Complex *) wrapfft_audio_st->ssp_dst_data;
 			for(int i = 0; i <= 256; i++)
 			{
 				mic_fft[0][i].real = 0.0f;
 				mic_fft[0][i].image = 0.0f;
-				ssp_dst_fft[i].real  = 0.0f;
-				ssp_dst_fft[i].image = 0.0f;
 			}
 			if(ciss_get(CI_SS_AEC_TOP_CLIP))
 			{
@@ -644,7 +600,6 @@ int ci_aec_processing(void *handle, void *wrapfft_audio_t)
 		}
 		if(aec_top_clip_flag && (CI_SS_PLAY_STATE_IDLE == ciss_get(CI_SS_PLAY_STATE)))
 		{
-			// mprintf("zt aec_top_clip_flag\r\n");
 			aec_top_clip_flag = false;
 			ci_aec_para_reset(handle);
 		}
@@ -657,6 +612,11 @@ int ci_aec_processing(void *handle, void *wrapfft_audio_t)
 
 	return ret;
 }
+#else
+int ci_aec_processing(void *handle, void *wrapfft_audio_t)
+{
+}
+#endif
 
 //音频输出模块
 void *ci_iis_out_audio_module_init(void *module_config, void *wrapfft_audio_t)

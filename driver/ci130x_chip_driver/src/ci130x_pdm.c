@@ -919,7 +919,7 @@ void pdm_gain_set(pdm_cha_sel_t cha,float gain)
         gain_data_reg = (int32_t)((float)gain * 2.0f) + 197;
     }
 
-    mprintf("gain_data_reg %x\n",gain_data_reg);
+    // mprintf("gain_data_reg %x\n",gain_data_reg);
 
     if(PDM_LEFT_CHA == cha)
     {

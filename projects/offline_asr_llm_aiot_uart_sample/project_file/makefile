@@ -8,11 +8,15 @@ USER_ALG_CONFIG_MK := $(PROJECT_ALG_DIR)/user_alg_config.mk
 include $(USER_ALG_CONFIG_MK)
 include $(SDK_PATH)/utils/common_head.mk
 
+# OTA 组件联动构建(CI_OTA_ENABLE=1 时编译 ota_code.bin);
+# 在 all 规则之前引入, 使 OTA 镜像先于应用编译/链接产出
+include $(SDK_PATH)/utils/ota_component.mk
+
 #---音频上传云端接口类型: #1-串口输出  2-hpout输出  3-iis输出 (不可修改)
 AUDIO_UPLOAD_TYPE              := 1
 #---单麦就近唤醒:1-开启/0-关闭
 USE_PWK_ENABLE                 := 0
-#---意图数量:1-单意图   >1为多意图，最大支持3意图, 除USE_NULL、USE_DENOISE_NN和USE_DEREVERB可以支持多意图外，其他算法选项都只支持单意图
+#---意图数量(不可修改，目前离在线工程不支持多意图)
 MULT_INTENT                    := 1
 #---播放器类型: 0-精简播放器(相比老播放器节约内存15KB,功能简单) 1-老播放器(占内存较多，功能完善)
 USE_AUDIO_PLAYER_TYPE          := 0
@@ -57,6 +61,12 @@ else
 	LIBS += -lasr_host_dis_deepse_v2 
 endif
 
+ifeq ($(USE_NN_VAD), 1) 
+ifeq ($(USE_NN_DENOISE), 0) 
+$(error "err USE_NN_VAD must USE_NN_DENOISE!!!")
+endif
+endif
+
 ifeq ($(USE_AUDIO_PLAYER_TYPE), 0)
 	C_FLAGS += -DSIMPLE_AUDIO_PLAYER_ENABLE=1
 else
@@ -82,13 +92,38 @@ else
 	USE_DECODE_FRM := 1
 endif
 
+ifeq ($(USE_NN_VAD), 1) 
+ifeq ($(USE_NN_DENOISE), 0) 
+$(error "err USE_NN_VAD must USE_NN_DENOISE!!!")
+endif
+endif
+
+# cias_opus与cias_speex存在同名头文件(arch.h/modes.h/os_support.h/stack_alloc.h/kiss_fft.h)，
+# 这里把opus的搜索路径放在最前，避免未启用opus时被speex的同名头覆盖导致编译失败
+C_FLAGS += -I$(SDK_PATH)/components/cias_opus/celt \
+           -I$(SDK_PATH)/components/cias_opus/src \
+           -I$(SDK_PATH)/components/cias_opus/silk \
+           -I$(SDK_PATH)/components/cias_opus/silk/fixed \
+           -I$(SDK_PATH)/components/cias_opus/silk/float \
+           -I$(SDK_PATH)/components/cias_opus/include
+
+# cias_opus的源文件在未启用opus时同样会被编译(source_file.prj中固定列出)，
+# 因此这些opus编译宏必须全局提供，否则会报 OPUS_BUILD/临时内存分配模式 未定义错误。
+# speex的FIXED_POINT已在speex_user_config.h中定义，这里保持一致，不会改变speex的编译模式。
+C_FLAGS += -DOPUS_BUILD
+C_FLAGS += -DVAR_ARRAYS
+C_FLAGS += -DDISABLE_FLOAT_API
+C_FLAGS += -DFIXED_POINT
+C_FLAGS += -DHAVE_CONFIG_H
+C_FLAGS += -DSMALL_FOOTPRINT
+
 ifeq ($(AIOT_AUDIO_COMPRESS_TYPE), 1)
 LIBS += -lspeex
 C_FLAGS += -I$(SDK_PATH)/components/cias_speex/include/speex -I$(SDK_PATH)/components/cias_speex/include/ogg -I$(SDK_PATH)/components/cias_speex/include -I$(SDK_PATH)/components/cias_speex/libspeex -I$(SDK_PATH)/components/cias_speex/port	   
 C_FLAGS += -DAUDIO_COMPRESS_SPEEX_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1
 else ifeq ($(AIOT_AUDIO_COMPRESS_TYPE), 2)    
-LIBS += -lopus
-C_FLAGS += -I$(SDK_PATH)/components/cias_opus/src/ -I$(SDK_PATH)/components/cias_opus/silk/float  -I$(SDK_PATH)/components/cias_opus/celt -I$(SDK_PATH)/components/cias_opus/include -I$(SDK_PATH)/projects/libopus/src -I$(SDK_PATH)/components/cias_opus/silk -I$(SDK_PATH)/components/cias_opus/silk/fixed/ 		   
+# LIBS += -lopus
+# C_FLAGS += -I$(SDK_PATH)/components/cias_opus/src/ -I$(SDK_PATH)/components/cias_opus/silk/float  -I$(SDK_PATH)/components/cias_opus/celt -I$(SDK_PATH)/components/cias_opus/include -I$(SDK_PATH)/projects/libopus/src -I$(SDK_PATH)/components/cias_opus/silk -I$(SDK_PATH)/components/cias_opus/silk/fixed/ 		   
 C_FLAGS += -DAUDIO_COMPRESS_OPUS_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1
 else ifeq ($(AIOT_AUDIO_COMPRESS_TYPE), 3)
 C_FLAGS += -DAUDIO_COMPRESS_G722_ENABLE=1 -DAUDIO_DATA_UPLOAD_BY_UART=1
@@ -103,8 +138,10 @@ endif
 ifeq ($(AIOT_AUDIO_DECOMPRESS_TYPE), 1)
 C_FLAGS += -DNET_AUDIO_PLAY_BY_MP3=1 -DAUDIO_DATA_PLAY_BY_UART=1
 else ifeq ($(AIOT_AUDIO_DECOMPRESS_TYPE), 2)    
-C_FLAGS += -DNET_AUDIO_PLAY_BY_G722=1 -DAUDIO_DATA_PLAY_BY_UART=1
+C_FLAGS += -DNET_AUDIO_PLAY_BY_OPUS=1 -DAUDIO_DATA_PLAY_BY_UART=1
 else ifeq ($(AIOT_AUDIO_DECOMPRESS_TYPE), 3)    
+C_FLAGS += -DNET_AUDIO_PLAY_BY_G722=1 -DAUDIO_DATA_PLAY_BY_UART=1
+else ifeq ($(AIOT_AUDIO_DECOMPRESS_TYPE), 4)    
 C_FLAGS += -DNET_AUDIO_PLAY_BY_PCM=1 -DAUDIO_DATA_PLAY_BY_UART=1
 else ifeq ($(AIOT_AUDIO_DECOMPRESS_TYPE), 0)
 C_FLAGS += -DAUDIO_DATA_PLAY_BY_UART=0

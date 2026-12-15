@@ -26,7 +26,7 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "user_config.h"
+
 #ifdef HAVE_CONFIG_H
 #include "config.h"
 #endif
@@ -192,7 +192,7 @@ void comb_filter(opus_val32 *y, opus_val32 *x, int T0, int T1, int N,
       const opus_val16 *window, int overlap, int arch)
 {
    int i;
-   /* mprintf ("%d %d %f %f\n", T0, T1, g0, g1); */
+   /* printf ("%d %d %f %f\n", T0, T1, g0, g1); */
    opus_val16 g00, g01, g02, g10, g11, g12;
    opus_val32 x0, x1, x2, x3, x4;
    static const opus_val16 gains[3][3] = {

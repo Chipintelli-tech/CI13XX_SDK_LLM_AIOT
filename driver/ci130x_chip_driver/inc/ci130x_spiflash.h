@@ -106,6 +106,8 @@ uint32_t flash_check_mode(spic_base_t spic);
 int32_t spic_quad_mode(spic_base_t spic);
 int32_t spic_erase(spic_base_t spic,spic_cmd_code_t code,uint32_t addr);
 int32_t spic_protect(spic_base_t spic,FunctionalState cmd);
+uint32_t flash_get_protect_window(void);    /*!< 获取顶部不保护区(写保护窗口)大小 */
+uint32_t flash_get_protect_status(void);    /*!< 获取回读的SR1/SR2/SR3组合值 */
 int32_t flash_is_dnn_mode(spic_base_t spic);
 int32_t spic_reset(spic_base_t spic);
 int32_t spic_xipconfig(spic_base_t spic);

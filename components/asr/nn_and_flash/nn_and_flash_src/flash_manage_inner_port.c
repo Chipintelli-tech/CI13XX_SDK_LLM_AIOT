@@ -150,6 +150,12 @@ static int32_t flash_manage_nuclear_com_inner_serve_cb(void *payload, uint32_t p
             post_spic_read_unique_id_int((uint8_t*)buf);
             break;
         }
+        case post_flash_protect_ept_num:
+        {
+            //模块内部实现
+            post_flash_protect_int(data[1]);
+            break;
+        }
         default:
             break;
     }
