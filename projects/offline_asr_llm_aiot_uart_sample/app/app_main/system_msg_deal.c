@@ -581,6 +581,13 @@ void enter_wakeup_deal(uint32_t exit_wakup_ms, cmd_handle_t cmd_handle )
         if(vpr_status == 2)
         #endif
         {
+            bool is_active_play = true;
+            #if (UART_PROTOCOL_VER == 3)
+            if((cmd_handle != NULL) && is_valid_cmd_handle(cmd_handle))
+            {
+                is_active_play = check_current_play_is_passive(cmd_info_get_command_id(cmd_handle));
+            }
+            #endif
             #if USE_CWSL
             if(SYS_STATE_UNWAKEUP == get_wakeup_state() || ciss_get(CI_SS_START_SLEEP_PROCESS) == 1)    //AEC打断退出唤醒播报时,CI_SS_START_SLEEP_PROCESS要置0
             #else
@@ -588,7 +595,14 @@ void enter_wakeup_deal(uint32_t exit_wakup_ms, cmd_handle_t cmd_handle )
             #endif
             {
                 #if PLAY_ENTER_WAKEUP_EN && !WMAN_PLAY_EN
+                if(is_active_play)
+                {
                 prompt_play_by_cmd_handle(cmd_handle, -1, play_enter_wakeup_done_cb,true);
+                }
+                else
+                {
+                    play_enter_wakeup_done_cb(cmd_handle);
+                }
                 #else
                 play_enter_wakeup_done_cb(cmd_handle);
                 #endif
@@ -596,7 +610,14 @@ void enter_wakeup_deal(uint32_t exit_wakup_ms, cmd_handle_t cmd_handle )
             else
             {
                 #if PLAY_ENTER_WAKEUP_EN && !WMAN_PLAY_EN
+                if(is_active_play)
+                {
                 prompt_play_by_cmd_handle(cmd_handle, -1, default_play_done_callback,true);
+                }
+                else
+                {
+                    default_play_done_callback(cmd_handle);
+                }
                 #else
                 default_play_done_callback(cmd_handle);
                 #endif

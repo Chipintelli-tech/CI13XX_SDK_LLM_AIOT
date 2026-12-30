@@ -25,7 +25,7 @@
 // SDK VER
 #define SDK_VERSION                    3
 #define SDK_SUBVERSION                 2
-#define SDK_REVISION                   15
+#define SDK_REVISION                   16
 #define SDK_PUB_TYPE                   "Beta" //"Release"
 #define SDK_TYPE                       "LLM_AIOT"
 

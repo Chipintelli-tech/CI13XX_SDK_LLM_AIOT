@@ -42,9 +42,6 @@ uint32_t deal_userdef_msg(sys_msg_t *msg);
  */
 void userapp_deal_key_msg(sys_msg_key_data_t  *key_msg);
 
-#ifdef __cplusplus
-}
-#endif
 
 // 如下宏仅在UART_PROTOCOL_VER==3时使用
 #define PLAY_MAXIMUM_VOLUME   (-1)
@@ -75,5 +72,9 @@ extern uint8_t get_wakeup_net(void);
 extern void set_wakeup_net(uint8_t wakeup_net);
 uint16_t get_wakeword_play_id_by_net_id(uint8_t net_id);
 int change_wakeup_net_by_assign_cmd_id(uint16_t funID);
+bool check_current_play_is_passive(uint16_t cmd_id);
+#ifdef __cplusplus
+}
 #endif
 
+#endif
